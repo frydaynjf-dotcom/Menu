@@ -122,7 +122,7 @@ let cPin = LS.get('fryday_cashier_pin') || '';
 let cName = LS.get('fryday_cashier_name') || '';
 let cur=null, busy=false, HIST=[];
 function show(v){['vMain'].forEach(x=>$(x).classList.toggle('hidden',x!==v))}
-const API='https://script.google.com/macros/s/AKfycbwM_UpNdcu2N0yWIlWnnX-el4V6elyj3XdWSmaUx-olehIJ8npw7AMxIe-hAZ0xA2jf/exec';
+const API='https://script.google.com/macros/s/AKfycbz4GzACu4IiZFknoixGaiCQ-x_x2YWVkgb9h7SeAbq_79zaMVC3xIpDsXtyPiS26Xtc/exec';
 function call(params){const q=new URLSearchParams();Object.keys(params).forEach(k=>q.append(k,params[k]==null?'':params[k]));return fetch(API+'?'+q.toString(),{redirect:'follow'}).then(r=>r.json());}
 function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split(String.fromCharCode(34)).join('&quot;')}
 function digits(s){return String(s==null?'':s).split('').filter(ch=>ch>='0'&&ch<='9').join('')}

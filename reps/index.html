@@ -214,7 +214,7 @@ let rep = null, disc = 0, card = null, cardBlob = null;
 
 function show(v){['vLogin','vMain'].forEach(x=>$(x).classList.toggle('hidden',x!==v))}
 function msg(el,t,ok){el.textContent=t;el.className='msg '+(t?(ok?'ok':'err'):'')}
-const API='https://script.google.com/macros/s/AKfycbwM_UpNdcu2N0yWIlWnnX-el4V6elyj3XdWSmaUx-olehIJ8npw7AMxIe-hAZ0xA2jf/exec';
+const API='https://script.google.com/macros/s/AKfycbz4GzACu4IiZFknoixGaiCQ-x_x2YWVkgb9h7SeAbq_79zaMVC3xIpDsXtyPiS26Xtc/exec';
 function call(params){const q=new URLSearchParams();Object.keys(params).forEach(k=>q.append(k,params[k]==null?'':params[k]));return fetch(API+'?'+q.toString(),{redirect:'follow'}).then(r=>r.json());}
 
 function start(){ if(pin) return doLogin(true); show('vLogin'); }

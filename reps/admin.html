@@ -156,7 +156,7 @@ a{color:var(--g)}
 const $ = id => document.getElementById(id);
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let pw = LS.get('fryday_admin_pw') || '', D=null, iF='all';
-const API='https://script.google.com/macros/s/AKfycbwM_UpNdcu2N0yWIlWnnX-el4V6elyj3XdWSmaUx-olehIJ8npw7AMxIe-hAZ0xA2jf/exec';
+const API='https://script.google.com/macros/s/AKfycbz4GzACu4IiZFknoixGaiCQ-x_x2YWVkgb9h7SeAbq_79zaMVC3xIpDsXtyPiS26Xtc/exec';
 function call(params){const q=new URLSearchParams();Object.keys(params).forEach(k=>q.append(k,params[k]==null?'':params[k]));return fetch(API+'?'+q.toString(),{redirect:'follow'}).then(r=>r.json());}
 function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split(String.fromCharCode(34)).join('&quot;')}
 function digits(s){return String(s==null?'':s).split('').filter(ch=>ch>='0'&&ch<='9').join('')}
