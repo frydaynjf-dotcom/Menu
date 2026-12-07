@@ -144,8 +144,7 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
         <label>الموقع</label>
         <div class="loc" id="locBox">📍 <span id="locTxt">ما تسجّل الموقع بعد</span></div>
         <button class="btn sec" id="locBtn" onclick="getLoc()">📍 أخذ موقعي الحالي</button>
-        <label>أو الصق رابط اللوكيشن (من واتساب / خرائط كوكل)</label>
-        <input id="vLink" dir="ltr" placeholder="https://maps.google.com/..." oninput="linkChanged()">
+        <p class="hint" style="margin-top:6px">📍 الموقع ينأخذ من GPS الموبايل فقط ولازم تكون داخل المؤسسة.</p>
         <button class="btn" id="visitBtn" onclick="saveVisit()">حفظ الزيارة</button>
         <div id="visitMsg" class="msg"></div>
       </div>
@@ -287,21 +286,20 @@ function getLoc(){
     setLoc('✓ تم تسجيل الموقع (دقة '+Math.round(geo.acc)+' م)',true); $('locBtn').disabled=false;
   },e=>{
     $('locBtn').disabled=false; geo=null;
-    setLoc(e.code===1?'لازم تسمح بالموقع من إعدادات المتصفح — أو الصق رابط اللوكيشن':'ما كدرنا نحدد الموقع — شغّل GPS أو الصق رابط اللوكيشن');
+    setLoc(e.code===1?'لازم تسمح للمتصفح باستخدام الموقع (من إعدادات الموبايل) وتعيد المحاولة':'ما كدرنا نحدد الموقع — شغّل GPS وأعد المحاولة');
   },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
 }
-function linkChanged(){ if(!geo){ const v=$('vLink').value.trim(); setLoc(v?'✓ رابط لوكيشن':'ما تسجّل الموقع بعد',!!v); } }
 async function saveVisit(){
-  const name=$('vName').value.trim(), type=$('vType').value, link=$('vLink').value.trim();
+  const name=$('vName').value.trim(), type=$('vType').value, link='';
   if(!name) return msg($('visitMsg'),'اكتب اسم المؤسسة');
   if(!type) return msg($('visitMsg'),'اختر نوع المؤسسة');
-  if(!geo && !link) return msg($('visitMsg'),'سجّل الموقع أولاً (زر أخذ موقعي أو الصق الرابط)');
+  if(!geo) return msg($('visitMsg'),'لازم تضغط "أخذ موقعي الحالي" وانت داخل المؤسسة');
   $('visitBtn').disabled=true; $('visitBtn').textContent='جاري الحفظ...';
   try{
     const r=await call({action:'visit',pin,name,type,contact:$('vContact').value.trim(),cphone:$('vCPhone').value.trim(),
       result:$('vResult').value,notes:$('vNotes').value.trim(),link,lat:geo?geo.lat:'',lng:geo?geo.lng:'',acc:geo?geo.acc:''});
     if(!r.ok) return msg($('visitMsg'),r.msg);
-    ['vName','vContact','vCPhone','vNotes','vLink'].forEach(i=>$(i).value=''); $('vType').value=''; geo=null; setLoc('ما تسجّل الموقع بعد');
+    ['vName','vContact','vCPhone','vNotes'].forEach(i=>$(i).value=''); $('vType').value=''; geo=null; setLoc('ما تسجّل الموقع بعد');
     msg($('visitMsg'),'✓ تم حفظ الزيارة',true);
     doLogin(true);
   }catch(e){ msg($('visitMsg'),'تعذّر الاتصال — حاول مرة ثانية'); }
