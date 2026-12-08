@@ -91,6 +91,8 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
 .t-active{background:#d8f5e3!important;color:#11603a!important}.t-pending{background:#fff6b8!important;color:#111!important}.t-failed{background:#ffe3d2!important;color:#b3410b!important}
 .mini{font-size:12px;color:#5b6472}
 .it a{color:var(--g);font-size:13px}
+.dob{display:flex;gap:8px}.dob select{flex:1 1 0;min-width:0;width:auto;padding:14px 6px;text-align:center}
+.t-org{background:#e3efff!important;color:#0d4b94!important}
 </style>
 </head>
 <body>
@@ -120,7 +122,54 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
 
     <div class="tabs">
       <button class="tab on" id="tabCard" onclick="tab('card')">🎟️ بطاقة خصم</button>
-      <button class="tab" id="tabVisit" onclick="tab('visit')">📍 زيارة مؤسسة</button>
+      <button class="tab" id="tabOrg" onclick="tab('org')">🏢 باركود</button>
+      <button class="tab" id="tabVisit" onclick="tab('visit')">📍 زيارة</button>
+    </div>
+
+    <div class="box hidden" id="resultBox">
+      <canvas id="cv" width="1080" height="1350" class="hidden"></canvas>
+      <img id="preview" alt="البطاقة">
+      <button class="btn" onclick="shareCard()">📤 مشاركة / إرسال الصورة</button>
+      <div class="row">
+        <button class="btn wa" onclick="sendWa()">واتساب</button>
+        <button class="btn sec" onclick="downloadCard()">حفظ الصورة</button>
+      </div>
+      <button class="btn sec" onclick="newCard()">+ إصدار جديد</button>
+      <p class="hint">مع الصورة ينرسل نص بيه رابط المنيو (ينفتح بكبسة). إذا الزبون قدامك خلّيه يصوّر الشاشة.</p>
+    </div>
+
+    <div id="paneOrg" class="hidden">
+      <div class="box" id="orgBox">
+        <b>باركود خصم دائم</b>
+        <p class="hint">مؤسسة = باركود واحد لكل موظفيها، والكاشير يسجّل بيانات كل موظف. الممثل ياخذ كاش باك <b id="cbPct">10</b>% من كل طلب.</p>
+        <div class="chips" id="okinds" style="margin-top:10px"><button class="chip on" data-k="org">🏢 مؤسسة / شركة / مجموعة</button><button class="chip" data-k="person">👤 شخص</button></div>
+        <div id="oOrgArea">
+          <label>اسم المؤسسة</label>
+          <input id="oName" list="instList" placeholder="مثال: صيرفة النجف / فندق قصر الدر">
+          <label>التصنيف</label>
+          <select id="oCat"></select>
+          <label>الممثل / المدير / الاستقبال (يستلم الكاش باك)</label>
+          <input id="oMgr" placeholder="الاسم">
+          <label>رقم هاتف الممثل</label>
+          <input id="oMPhone" inputmode="tel" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right">
+        </div>
+        <div id="oPerArea" class="hidden">
+          <label>اسم الشخص</label>
+          <input id="oPName" placeholder="مثال: علي حسين">
+          <label>رقم الهاتف</label>
+          <input id="oPhone" inputmode="tel" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right">
+          <label>تاريخ الميلاد (اليوم / الشهر / السنة)</label>
+          <div class="dob" id="oDob"></div>
+        </div>
+        <label>نسبة الخصم <span id="oMaxNote"></span></label>
+        <div class="chips" id="oChips"></div>
+        <button class="btn" id="orgBtn" onclick="createOrg()">إصدار الباركود</button>
+        <div id="orgMsg" class="msg"></div>
+      </div>
+      <div class="box">
+        <b>باركوداتي</b>
+        <div class="list" id="orgList"><p class="hint">ما صدر باركود بعد</p></div>
+      </div>
     </div>
 
     <div id="paneVisit" class="hidden">
@@ -182,17 +231,6 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
       <div id="formMsg" class="msg"></div>
     </div>
 
-    <div class="box hidden" id="resultBox">
-      <canvas id="cv" width="1080" height="1350" class="hidden"></canvas>
-      <img id="preview" alt="بطاقة الخصم">
-      <button class="btn" onclick="shareCard()">📤 مشاركة / إرسال الصورة</button>
-      <div class="row">
-        <button class="btn wa" onclick="sendWa()">واتساب</button>
-        <button class="btn sec" onclick="downloadCard()">حفظ الصورة</button>
-      </div>
-      <button class="btn sec" onclick="newCard()">+ بطاقة جديدة</button>
-      <p class="hint">إذا الزبون قدامك خلّيه يصوّر الشاشة. أو اضغط مطوّلاً على الصورة للحفظ والمشاركة.</p>
-    </div>
 
     <div class="box">
       <b>آخر البطاقات</b>
@@ -207,6 +245,8 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
 
 const $ = id => document.getElementById(id);
 const BASE = 'https://frydaynjf-dotcom.github.io/Menu/reps/check.html';
+const MENU = 'https://frydaynjf-dotcom.github.io/Menu/';
+let okind = 'org', odisc = 0, curTab = 'card', ORGS = [];
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let pin = LS.get('fryday_rep_pin') || '';
 let kind = 'disc', pkg = null, PKGS = [];
@@ -249,6 +289,7 @@ function renderMain(r){
   $('kinds').querySelectorAll('.chip').forEach(c=>c.onclick=()=>setKind(c.dataset.k));
   setKind(kind);
   renderGoals(r);
+  renderOrg(r);
   $('recent').innerHTML = r.recent.length ? r.recent.map(c=>`<div class="it"><div><b>${esc(c.name)}</b><br><small style="color:var(--grey)">${c.code} · ${c.kind==='sub'?'💳 '+esc(c.pkg)+' · باقي '+kfmt(c.remaining):c.discount+'%'} · ${c.issued.slice(0,10)}</small></div><span class="tag t-${c.status}">${ST[c.status]}</span></div>`).join('') : '<p class="hint">لا توجد بطاقات بعد</p>';
 }
 
@@ -264,7 +305,9 @@ function renderGoals(r){
   $('goals').innerHTML = `<div class="mini" style="margin-top:12px">أهداف هذا الشهر</div>`
     + bar('المشتركين (اشتراكات)',m.subs||0,T.subs)
     + bar('زيارات المؤسسات',m.visits||0,T.visits)
-    + bar('نسبة التفعيل',m.actPct||0,T.actPct,'%');
+    + bar('نسبة التفعيل',m.actPct||0,T.actPct,'%')
+    + (m.dailyTarget ? `<div class="mini" style="margin-top:14px">تارجت الطلبات (الشهر ${m.monthNo>3?'الثالث وبعده':['','الأول','الثاني','الثالث'][m.monthNo]} — ${m.dailyTarget} طلب يومياً)</div>`
+      + bar('طلبات اليوم',m.ordersToday||0,m.dailyTarget) + bar('طلبات هذا الشهر',m.ordersMonth||0,m.ordersTarget||0) : '');
   const vt=$('vType').value; $('vType').innerHTML='<option value="">— اختر —</option>'+(r.types||[]).map(t=>`<option>${esc(t)}</option>`).join(''); $('vType').value=vt;
   const inst=r.institutions||[];
   $('instList').innerHTML=[...new Set(inst.map(i=>i.name))].map(n=>`<option value="${esc(n)}">`).join('');
@@ -274,8 +317,55 @@ function renderGoals(r){
 function kfmt(n){ n=Number(n)||0; return n>=1000 ? (n/1000).toLocaleString('en-US')+' ألف' : n.toLocaleString('en-US'); }
 function setKind(k){ kind=k; $('kinds').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); $('discArea').classList.toggle('hidden',k!=='disc'); $('subArea').classList.toggle('hidden',k!=='sub'); }
 function tab(t){
-  $('paneCard').classList.toggle('hidden',t!=='card'); $('paneVisit').classList.toggle('hidden',t!=='visit');
-  $('tabCard').classList.toggle('on',t==='card'); $('tabVisit').classList.toggle('on',t==='visit');
+  curTab=t; $('resultBox').classList.add('hidden');
+  [['card','paneCard','tabCard'],['org','paneOrg','tabOrg'],['visit','paneVisit','tabVisit']].forEach(([k,p,b])=>{ $(p).classList.toggle('hidden',t!==k); $(b).classList.toggle('on',t===k); });
+}
+/* ---------- باركود المؤسسات والأفراد ---------- */
+function dobSel(el,prefix){
+  const y=new Date().getFullYear(); let h=`<select id="${prefix}D"><option value="">اليوم</option>`;
+  for(let i=1;i<=31;i++) h+=`<option>${i}</option>`;
+  h+=`</select><select id="${prefix}M"><option value="">الشهر</option>`;
+  for(let i=1;i<=12;i++) h+=`<option>${i}</option>`;
+  h+=`</select><select id="${prefix}Y" style="flex:1.4"><option value="">السنة</option>`;
+  for(let i=y-10;i>=1935;i--) h+=`<option>${i}</option>`;
+  el.innerHTML=h+'</select>';
+}
+function dobVal(prefix){ const d=$(prefix+'D').value,m=$(prefix+'M').value,y=$(prefix+'Y').value; return d&&m&&y ? d+SL+m+SL+y : ''; }
+function setOKind(k){ okind=k; $('okinds').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); $('oOrgArea').classList.toggle('hidden',k!=='org'); $('oPerArea').classList.toggle('hidden',k!=='person'); }
+function renderOrg(r){
+  $('cbPct').textContent=r.orgCb||10;
+  const cv=$('oCat').value; $('oCat').innerHTML='<option value="">— اختر —</option>'+(r.types||[]).map(t=>`<option>${esc(t)}</option>`).join(''); $('oCat').value=cv;
+  if(!$('oDobD')) dobSel($('oDob'),'oDob');
+  $('oMaxNote').textContent='(حدّك الأعلى '+rep.maxDiscount+'%)';
+  const opts=[]; for(let i=5;i<=rep.maxDiscount;i+=5) opts.push(i);
+  if(!opts.includes(rep.maxDiscount) && rep.maxDiscount>0) opts.push(rep.maxDiscount);
+  const def=r.orgDisc&&r.orgDisc<=rep.maxDiscount?r.orgDisc:0; if(!odisc) odisc=def;
+  $('oChips').innerHTML=opts.map(o=>`<button class="chip${o===odisc?' on':''}" data-v="${o}">${o}%</button>`).join('');
+  $('oChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{odisc=+c.dataset.v;$('oChips').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));});
+  $('okinds').querySelectorAll('.chip').forEach(c=>c.onclick=()=>setOKind(c.dataset.k));
+  ORGS=r.orgs||[];
+  $('orgList').innerHTML = ORGS.length ? ORGS.map((o,i)=>`<div class="it"><div><b>${esc(o.name)}</b><br><span class="mini"><bdi>${o.code}</bdi> · ${esc(o.cat)} · خصم ${o.discount}%${o.kind==='org'?' · الممثل '+esc(o.mgr):''}</span></div><div style="text-align:left"><span class="tag t-org">${o.orders} طلب</span><br><a href="#" onclick="showOrg(${i});return false">عرض البطاقة</a></div></div>`).join('') : '<p class="hint">ما صدر باركود بعد</p>';
+}
+async function showOrg(i){ card=Object.assign({},ORGS[i]); await drawCard(card); $('orgBox').classList.add('hidden'); $('resultBox').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
+async function createOrg(){
+  const P=okind==='person', m=$('orgMsg');
+  const q={action:'createOrg',pin,kind:okind,discount:odisc};
+  if(P){ q.name=$('oPName').value.trim(); q.phone=digits($('oPhone').value); q.birth=dobVal('oDob');
+    if(!q.name) return msg(m,'اكتب اسم الشخص'); if(q.phone.length!==11) return msg(m,'رقم الهاتف لازم 11 رقم'); if(!q.birth) return msg(m,'اختر تاريخ الميلاد (اليوم والشهر والسنة)'); }
+  else { q.name=$('oName').value.trim(); q.cat=$('oCat').value; q.mgr=$('oMgr').value.trim(); q.mphone=digits($('oMPhone').value);
+    if(!q.name) return msg(m,'اكتب اسم المؤسسة'); if(!q.cat) return msg(m,'اختر التصنيف'); if(!q.mgr) return msg(m,'اكتب اسم الممثل'); if(q.mphone.length!==11) return msg(m,'رقم هاتف الممثل لازم 11 رقم'); }
+  if(!odisc) return msg(m,'اختر نسبة الخصم');
+  msg(m,''); $('orgBtn').disabled=true; $('orgBtn').textContent='جاري الإصدار...';
+  try{
+    const r=await call(q);
+    if(!r.ok){ msg(m,r.msg); if(r.existing){ card=r.existing; await drawCard(card); $('resultBox').classList.remove('hidden'); $('orgBox').classList.add('hidden'); } return; }
+    card=r.org; await drawCard(card);
+    $('orgBox').classList.add('hidden'); $('resultBox').classList.remove('hidden');
+    ['oName','oMgr','oMPhone','oPName','oPhone'].forEach(i=>$(i).value=''); $('oCat').value=''; ['D','M','Y'].forEach(x=>$('oDob'+x).value='');
+    window.scrollTo({top:0,behavior:'smooth'});
+    doLogin(true);
+  }catch(e){ msg(m,'تعذّر الاتصال — حاول مرة ثانية'); }
+  finally{ $('orgBtn').disabled=false; $('orgBtn').textContent='إصدار الباركود'; }
 }
 function setLoc(txt,ok){ $('locTxt').textContent=txt; $('locBox').classList.toggle('ok',!!ok); }
 function getLoc(){
@@ -328,7 +418,7 @@ async function createCard(){
   }catch(e){ msg($('formMsg'),'تعذّر الاتصال — حاول مرة ثانية'); }
   finally{ $('createBtn').disabled=false; $('createBtn').textContent='إصدار البطاقة'; }
 }
-function newCard(){ ['fName','fPhone','fPlace','fBirth'].forEach(i=>$(i).value=''); $('resultBox').classList.add('hidden'); $('formBox').classList.remove('hidden'); }
+function newCard(){ ['fName','fPhone','fPlace','fBirth'].forEach(i=>$(i).value=''); $('resultBox').classList.add('hidden'); $('formBox').classList.remove('hidden'); $('orgBox').classList.remove('hidden'); msg($('orgMsg'),''); }
 
 /* ---------- رسم البطاقة ---------- */
 function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
@@ -350,7 +440,7 @@ async function drawCard(c){
   /* شارة برتقالية مائلة */
   ctx.save(); ctx.translate(W/2,425); ctx.rotate(-0.03);
   sticker(-215,-42,430,84,22,O,8,5);
-  ctx.font='800 44px Tajawal'; ctx.fillStyle='#fff'; ctx.fillText(c.kind==='sub'?'اشتراك فراي دي':'بطاقة خصم خاصة',0,4); ctx.restore();
+  ctx.font='800 44px Tajawal'; ctx.fillStyle='#fff'; ctx.fillText(c.kind==='sub'?'اشتراك فراي دي':c.kind==='org'?'باركود خصم المؤسسة':c.kind==='person'?'بطاقة خصم دائمة':'بطاقة خصم خاصة',0,4); ctx.restore();
   /* دائرة الخصم الصفراء */
   const cx=300, cy=640, R=158;
   ctx.fillStyle=K; ctx.beginPath(); ctx.arc(cx+12,cy+12,R,0,7); ctx.fill();
@@ -364,28 +454,37 @@ async function drawCard(c){
   if(SUB){ ctx.fillStyle=K; ctx.font='800 36px Tajawal'; ctx.fillText('ألف دينار',cx,cy+92); }
   /* اسم الزبون */
   const tx=755;
-  ctx.fillStyle='#fff'; ctx.font='700 36px Tajawal'; ctx.fillText('مقدّمة إلى',tx,548);
+  const ORG=c.kind==='org', PER=c.kind==='person', place=ORG?c.cat:c.place;
+  ctx.fillStyle='#fff'; ctx.font='700 36px Tajawal'; ctx.fillText(ORG?'لكل موظفي':'مقدّمة إلى',tx,548);
   let fs=66; ctx.font=`800 ${fs}px Tajawal`;
   while(ctx.measureText(c.name).width>470&&fs>34){fs-=2;ctx.font=`800 ${fs}px Tajawal`;}
   shadowText(c.name,tx,622,'#fff',5);
-  if(c.place){ctx.font='700 36px Tajawal'; let pf=36; while(ctx.measureText(c.place).width>470&&pf>24){pf-=2;ctx.font=`700 ${pf}px Tajawal`;} ctx.fillStyle=Y; ctx.fillText(c.place,tx,694);}
-  ctx.fillStyle='#fff'; ctx.font='700 32px Tajawal'; ctx.fillText(SUB?('دفعت '+kfmt(c.paid)+' · رصيدك '+kfmt(c.credit)):'على كل الفاتورة',tx,c.place?748:700);
+  if(place){ctx.font='700 36px Tajawal'; let pf=36; while(ctx.measureText(place).width>470&&pf>24){pf-=2;ctx.font=`700 ${pf}px Tajawal`;} ctx.fillStyle=Y; ctx.fillText(place,tx,694);}
+  if(ORG){
+    ctx.fillStyle='#fff'; ctx.font='800 30px Tajawal'; ctx.fillText('🛵 توصيل مجاني فوق 15,000 د.ع',tx,746);
+    ctx.font='700 28px Tajawal'; ctx.fillText('وفوق 10,000 التوصيل بـ 1,000 د.ع بس',tx,790);
+  } else { ctx.fillStyle='#fff'; ctx.font='700 32px Tajawal'; ctx.fillText(SUB?('دفعت '+kfmt(c.paid)+' · رصيدك '+kfmt(c.credit)):PER?'على كل فاتورة · بكل زيارة':'على كل الفاتورة',tx,place?748:700); }
   /* QR */
   const q=qrcode(0,'L'); q.addData(BASE+'?card='+c.code); q.make();
   const n=q.getModuleCount(), qs=250, cell=qs/n, qx=W/2-qs/2, qy=850;
   sticker(qx-28,qy-28,qs+56,qs+56,28,'#fff',10,5);
   ctx.fillStyle=K;
   for(let r=0;r<n;r++)for(let k=0;k<n;k++) if(q.isDark(r,k)) ctx.fillRect(Math.floor(qx+k*cell),Math.floor(qy+r*cell),Math.ceil(cell),Math.ceil(cell));
-  ctx.direction='ltr'; ctx.font='800 36px Tajawal'; shadowText(c.code,W/2,qy+qs+62,'#fff',3); ctx.direction='rtl';
+  ctx.direction='ltr'; ctx.font='800 36px Tajawal'; shadowText(c.code,W/2,qy+qs+56,'#fff',3); ctx.direction='rtl';
   /* الشريط الأسود */
-  const by=1215; ctx.fillStyle='#fff'; ctx.fillRect(0,by-8,W,8); ctx.fillStyle=K; ctx.fillRect(0,by,W,H-by);
-  ctx.fillStyle=Y; ctx.font='800 34px Tajawal'; ctx.fillText(SUB?('الاشتراك صالح لغاية '+c.expiry+' · يُصرف على أكثر من زيارة'):('صالحة لمرة واحدة فقط · لغاية '+c.expiry),W/2,by+45);
-  ctx.fillStyle='#fff'; ctx.font='700 30px Tajawal'; ctx.fillText('نجف - كرامة غدير   ·   \u2066'+'0789 3000 406'+'\u2069',W/2,by+97);
+  const by=1196; ctx.fillStyle='#fff'; ctx.fillRect(0,by-8,W,8); ctx.fillStyle=K; ctx.fillRect(0,by,W,H-by);
+  ctx.fillStyle=Y; ctx.font='800 32px Tajawal'; ctx.fillText(SUB?('الاشتراك صالح لغاية '+c.expiry+' · يُصرف على أكثر من زيارة'):ORG?'اعرض الباركود للكاشير · صالح لكل الموظفين بكل زيارة':PER?'اعرض الباركود للكاشير · صالح بكل زيارة':('صالحة لمرة واحدة فقط · لغاية '+c.expiry),W/2,by+38);
+  ctx.fillStyle='#fff'; ctx.font='700 28px Tajawal'; ctx.fillText('نجف - كرامة غدير   ·   \u2066'+'0789 3000 406'+'\u2069',W/2,by+84);
+  ctx.direction='ltr'; ctx.fillStyle=Y; ctx.font='800 30px Tajawal'; ctx.fillText('🍔 '+MENU.replace('https:'+SL+SL,''),W/2,by+128); ctx.direction='rtl';
   cardBlob = await new Promise(res=>cv.toBlob(res,'image/png'));
   $('preview').src = cv.toDataURL('image/png');
 }
 function fileName(){return 'FryDay-'+card.code+'.png'}
-function shareText(){ if(card.kind==='sub') return `أهلاً ${card.name} 🔥\nهذا اشتراكك بكافيه فراي دي Fry Day.\nدفعت ${kfmt(card.paid)} — رصيدك ${kfmt(card.credit)} دينار.\nالكود: ${card.code}\nصالح لغاية ${card.expiry}\nنجف - كرامة غدير · 0789 3000 406`;
+function shareText(){ return shareBody()+'\n\n🍔 منيو فراي دي:\n'+MENU; }
+function shareBody(){
+  if(card.kind==='org') return `أهلاً 🔥\nهذا باركود خصم ${card.discount}% لكل موظفي ${card.name} من فراي دي Fry Day.\nالكود: ${card.code}\nكل موظف يعرض الباركود للكاشير بكل زيارة.\n🛵 التوصيل مجاني إذا الطلب 15,000 د.ع أو أكثر، ومن 10,000 د.ع التوصيل بـ 1,000 د.ع بس.\nنجف - كرامة غدير · 0789 3000 406`;
+  if(card.kind==='person') return `أهلاً ${card.name} 🔥\nهذا باركود خصم ${card.discount}% دائم من فراي دي Fry Day.\nالكود: ${card.code}\nاعرضه للكاشير بكل زيارة.\nنجف - كرامة غدير · 0789 3000 406`;
+  if(card.kind==='sub') return `أهلاً ${card.name} 🔥\nهذا اشتراكك بكافيه فراي دي Fry Day.\nدفعت ${kfmt(card.paid)} — رصيدك ${kfmt(card.credit)} دينار.\nالكود: ${card.code}\nصالح لغاية ${card.expiry}\nنجف - كرامة غدير · 0789 3000 406`;
   return `أهلاً ${card.name} 🔥
 هذه بطاقة خصم ${card.discount}% من فراي دي Fry Day.
 الكود: ${card.code}
@@ -400,7 +499,7 @@ async function shareCard(){
 }
 function downloadCard(){try{const a=document.createElement('a');a.href=$('preview').src;a.download=fileName();document.body.appendChild(a);a.click();a.remove();}catch(e){} setTimeout(()=>alert('إذا ما انحفظت: اضغط مطوّلاً على الصورة واختر حفظ'),400);}
 function sendWa(){
-  let p=digits(card.phone); if(p.startsWith('0')) p='964'+p.slice(1);
+  let p=digits(card.kind==='org'?card.mphone:card.phone); if(p.startsWith('0')) p='964'+p.slice(1);
   window.open('https:'+SL+SL+'wa.me'+SL+p+'?text='+encodeURIComponent(shareText()),'_blank');
 }
 $('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});

@@ -76,6 +76,9 @@ select{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;pa
 .msg.ok{display:block;background:#e9f9ef;color:#11603a;border:2px solid #1f9d55}
 .cb{background:var(--y);border:3px solid #111;border-radius:14px;padding:14px;margin-top:12px;text-align:center;font-size:17px;display:none}
 .cb b{font-size:28px;display:block}
+.dob{display:flex;gap:8px}.dob select{flex:1 1 0;min-width:0;width:auto;padding:14px 6px;text-align:center}
+.r-org{background:#e3efff!important}
+.menu{display:block;text-align:center;color:#fff;font-weight:700;margin:6px 0 14px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -85,6 +88,23 @@ select{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;pa
   <div id="vMain" class="hidden">
         <div id="resBox" class="hidden">
       <div id="res" class="res"></div>
+      <div id="orgBox" class="box hidden">
+        <div id="empArea">
+          <b>بيانات الموظف</b>
+          <label>رقم الهاتف</label>
+          <input id="ePhone" inputmode="tel" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right" oninput="empCheck()">
+          <div id="eKnown" class="hint" style="margin-top:6px"></div>
+          <label>اسم الموظف</label>
+          <input id="eName" placeholder="الاسم الثلاثي">
+          <label>تاريخ الميلاد (اليوم / الشهر / السنة)</label>
+          <div class="dob" id="eDob"></div>
+        </div>
+        <label>قيمة الفاتورة (دينار)</label>
+        <input id="oAmount" inputmode="numeric" placeholder="مثال: 45000" oninput="oCalc()">
+        <div id="oCalcBox" class="calc hidden"></div>
+        <button class="btn" id="oBtn" onclick="saveOrg()">✓ تسجيل الطلب وتطبيق الخصم</button>
+        <div id="oMsg" class="msg"></div>
+      </div>
       <div id="redeemBox" class="box hidden">
         <label style="margin-top:0" id="amountLbl">قيمة الفاتورة (اختياري — دينار)</label>
         <input id="amount" inputmode="numeric" placeholder="مثال: 45000" oninput="calc()">
@@ -94,9 +114,9 @@ select{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;pa
       </div>
     </div>
     <div class="box">
-      <b>فحص بطاقة بالكود</b>
-      <p class="hint" style="margin:6px 0 10px">أسهل طريقة: افتح كاميرا الموبايل ووجّهها على الكيو آر، تفتح هذي الصفحة مباشرة.</p>
-      <div class="row"><input id="manual" dir="ltr" placeholder="FD-XXXXXXXX" style="text-transform:uppercase"><button class="btn" style="margin:0;flex:.45" onclick="lookup($('manual').value)">فحص</button></div>
+      <b>فحص بطاقة أو باركود مؤسسة</b>
+      <p class="hint" style="margin:6px 0 10px">وجّه كاميرا الموبايل على الكيو آر (تفتح هذي الصفحة مباشرة)، أو اقرأه بجهاز الباركود، أو اكتب الكود.</p>
+      <div class="row"><input id="manual" dir="ltr" placeholder="FD- / FO- / FP-" style="text-transform:uppercase"><button class="btn" style="margin:0;flex:.45" onclick="lookup($('manual').value)">فحص</button></div>
     </div>
   </div>
     <div class="box">
@@ -129,7 +149,65 @@ function digits(s){return String(s==null?'':s).split('').filter(ch=>ch>='0'&&ch<
 const SL=String.fromCharCode(47);
 function money(n){return Number(n).toLocaleString('en-US')}
 
-function start(){ show('vMain'); if(CODE) lookup(CODE); loadHotels(); }
+function start(){ show('vMain'); dobSel($('eDob'),'eDob'); if(CODE) lookup(CODE); loadHotels(); }
+$('manual').addEventListener('keydown',e=>{if(e.key==='Enter')lookup($('manual').value)});
+
+/* ---------- باركود المؤسسات والأفراد ---------- */
+let org=null, empT=null;
+function dobSel(el,prefix){
+  const y=new Date().getFullYear(); let h=`<select id="${prefix}D"><option value="">اليوم</option>`;
+  for(let i=1;i<=31;i++) h+=`<option>${i}</option>`;
+  h+=`</select><select id="${prefix}M"><option value="">الشهر</option>`;
+  for(let i=1;i<=12;i++) h+=`<option>${i}</option>`;
+  h+=`</select><select id="${prefix}Y" style="flex:1.4"><option value="">السنة</option>`;
+  for(let i=y-10;i>=1935;i--) h+=`<option>${i}</option>`;
+  el.innerHTML=h+'</select>';
+}
+function dobVal(p){ const d=$(p+'D').value,m=$(p+'M').value,y=$(p+'Y').value; return d&&m&&y ? d+SL+m+SL+y : ''; }
+function dobSet(p,v){ const a=String(v||'').split(SL); if(a.length===3){ $(p+'Y').value=String(+a[0]); $(p+'M').value=String(+a[1]); $(p+'D').value=String(+a[2]); } }
+function renderOrg(o,info){
+  const P=o.kind==='person';
+  $('res').className='res '+(o.active?'r-org':'r-used');
+  $('res').innerHTML=`<h2>${o.active?(P?'✓ باركود شخصي':'✓ باركود مؤسسة'):'✗ الباركود موقوف'}</h2><div class="big">${o.discount}%</div>
+   <div class="info">
+    <div><span>${P?'الزبون':'المؤسسة'}:</span> <b>${esc(o.name)}</b></div>
+    ${P?`<div><span>الهاتف:</span> <bdi>${esc(o.phone)}</bdi></div><div><span>تاريخ الميلاد:</span> ${esc(o.birth)}${o.bday?' 🎂 <b>عيد ميلاده اليوم!</b>':''}</div>`:`<div><span>التصنيف:</span> ${esc(o.cat)}</div><div><span>الممثل:</span> ${esc(o.mgr)} — كاش باك ${o.cb}%</div>`}
+    <div><span>المندوب:</span> ${esc(o.rep)}</div>
+    <div><span>الكود:</span> <bdi>${esc(o.code)}</bdi></div>
+    ${info?`<div><span>الطلبات:</span> اليوم ${info.todayCount} · الكل ${info.total}</div>`:''}
+   </div>`;
+  $('empArea').classList.toggle('hidden',P);
+  $('orgBox').classList.toggle('hidden',!o.active);
+}
+function empCheck(){
+  clearTimeout(empT); $('eKnown').textContent='';
+  const ph=digits($('ePhone').value); if(ph.length!==11) return;
+  empT=setTimeout(async()=>{ try{ const r=await call({action:'emp',phone:ph}); if(r.found && digits($('ePhone').value)===ph){ if(!$('eName').value.trim()) $('eName').value=r.name; if(!dobVal('eDob')) dobSet('eDob',r.birth); $('eKnown').textContent='✓ زبون سابق — انملت بياناته، تأكد منها'; } }catch(e){} },300);
+}
+function oCalc(){
+  const a=Number(digits($('oAmount').value)); if(!a||!org) return $('oCalcBox').classList.add('hidden');
+  const off=Math.round(a*org.discount/100), after=a-off, cb=org.kind==='org'?Math.round(after*org.cb/100):0;
+  $('oCalcBox').innerHTML=`الخصم: ${money(off)} د.ع<br>المطلوب من الزبون: <b>${money(after)} د.ع</b>${cb?`<br><span style="font-size:14px">كاش باك للممثل (${esc(org.mgr)}): ${money(cb)} د.ع</span>`:''}`;
+  $('oCalcBox').classList.remove('hidden');
+}
+async function saveOrg(){
+  if(!org) return; const m=$('oMsg'), P=org.kind==='person';
+  const q={action:'orgOrder',code:org.code,amount:digits($('oAmount').value),cashier:cName};
+  if(!P){ q.name=$('eName').value.trim(); q.phone=digits($('ePhone').value); q.birth=dobVal('eDob');
+    if(q.phone.length!==11){ m.textContent='رقم الهاتف لازم 11 رقم'; m.className='msg err'; return; }
+    if(!q.name){ m.textContent='اكتب اسم الموظف'; m.className='msg err'; return; }
+    if(!q.birth){ m.textContent='اختر تاريخ الميلاد (اليوم والشهر والسنة)'; m.className='msg err'; return; } }
+  if(!q.amount){ m.textContent='اكتب قيمة الفاتورة'; m.className='msg err'; return; }
+  $('oBtn').disabled=true; $('oBtn').textContent='جاري التسجيل...';
+  try{
+    const r=await call(q);
+    if(!r.ok){ m.textContent=r.msg; m.className='msg err'; return; }
+    m.innerHTML=`✓ انسجّل طلب <b>${esc(r.name)}</b>${r.bday?' 🎂 عيد ميلاده اليوم!':''}<br>المطلوب من الزبون: <b>${money(r.after)} د.ع</b> (خصم ${money(r.off)})${r.cashback?`<br>كاش باك ${money(r.cashback)} د.ع لـ ${esc(org.mgr)}`:''}`;
+    m.className='msg ok';
+    ['eName','ePhone','oAmount'].forEach(i=>$(i).value=''); ['D','M','Y'].forEach(x=>$('eDob'+x).value=''); $('eKnown').textContent=''; $('oCalcBox').classList.add('hidden');
+  }catch(e){ m.textContent='تعذّر الاتصال — حاول مرة ثانية'; m.className='msg err'; }
+  finally{ $('oBtn').disabled=false; $('oBtn').textContent='✓ تسجيل الطلب وتطبيق الخصم'; }
+}
 
 /* ---------- طلبات الفنادق ---------- */
 let hPct=10;
@@ -165,13 +243,14 @@ async function saveHotel(){
 const TXT={valid:['✓ بطاقة صالحة','r-valid'],used:['✗ مستخدمة سابقاً','r-used'],expired:['⚠ منتهية الصلاحية','r-expired'],cancelled:['✗ ملغاة','r-cancelled']};
 async function lookup(code){
   code=String(code||'').trim().toUpperCase(); if(!code||busy) return;
-  const fi=code.indexOf('FD-'); if(fi>=0){ let o='FD-'; for(const ch of code.slice(fi+3)){ if((ch>='A'&&ch<='Z')||(ch>='0'&&ch<='9')) o+=ch; else break; } code=o; }
+  for(const pre of ['FD-','FO-','FP-']){ const fi=code.indexOf(pre); if(fi>=0){ let o=pre; for(const ch of code.slice(fi+3)){ if((ch>='A'&&ch<='Z')||(ch>='0'&&ch<='9')) o+=ch; else break; } code=o; break; } }
   busy=true; $('resBox').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'});
-  $('res').className='res r-none'; $('res').innerHTML='<h2>جاري الفحص...</h2>'; $('redeemBox').classList.add('hidden');
+  $('res').className='res r-none'; $('res').innerHTML='<h2>جاري الفحص...</h2>'; $('redeemBox').classList.add('hidden'); $('orgBox').classList.add('hidden'); $('oMsg').className='msg'; org=null;
   try{
     const r=await call({action:'check',pin:cPin,code});
     if(!r.ok){ throw 0; }
     if(!r.found){ $('res').innerHTML='<h2>✗ بطاقة غير موجودة</h2><p>'+esc(code)+'</p>'; return; }
+    if(r.org){ org=r.org; renderOrg(org,r); return; }
     cur=r.card; HIST=r.history||[]; render(cur);
   }catch(e){ $('res').innerHTML='<h2>تعذّر الاتصال</h2><p>تأكد من الإنترنت وحاول مرة ثانية</p>'; }
   finally{ busy=false; }

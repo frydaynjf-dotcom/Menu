@@ -138,7 +138,18 @@ a{color:var(--g)}
       <div class="scroll"><table class="tbl" id="itbl"></table></div>
     </div>
 
-    <h3>🏨 كاش باك الفنادق</h3>
+    <h3>🏢 باركود المؤسسات والكاش باك</h3>
+    <div class="box">
+      <p class="hint" style="margin-bottom:8px">الطلبات والمبيعات لهذا الشهر. "مستحق" = كاش باك الممثل اللي ما ندفع لحد الآن (كل الأشهر).</p>
+      <div class="scroll"><table class="tbl" id="otbl"></table></div>
+    </div>
+
+    <h3>🧾 طلبات الباركود هذا الشهر</h3>
+    <div class="box">
+      <div class="scroll"><table class="tbl" id="ordtbl"></table></div>
+    </div>
+
+    <h3>🏨 كاش باك الفنادق (الطريقة القديمة)</h3>
     <div class="box">
       <p class="hint" style="margin-bottom:8px">يظهر هنا طلبات هذا الشهر + أي كاش باك ما ندفع من قبل.</p>
       <div class="scroll"><table class="tbl" id="htbl"></table></div>
@@ -190,13 +201,22 @@ function render(){
     <div class="tile"><b>${sum('disc')}</b><span>بطاقات خصم صدرت · استُخدم ${sum('used')}</span></div>
     <div class="tile"><b>${vis}</b><span>مؤسسات زيرت (هدف ${T.visits*R.length})</span></div>
     <div class="tile"><b>${vis?Math.round(act*100/vis):0}%</b><span>نسبة التفعيل (هدف ${T.actPct}%)</span></div>
-    <div class="tile y"><b>${money(owed)}</b><span>كاش باك فنادق غير مدفوع (د.ع)</span></div>`;
+    <div class="tile y"><b>${money(owed)}</b><span>كاش باك فنادق غير مدفوع (د.ع)</span></div>
+    <div class="tile"><b>${sum('ordersToday')}</b><span>طلبات اليوم عن طريق المندوبين</span></div>
+    <div class="tile"><b>${sum('ordersMonth')}</b><span>طلبات الشهر (هدف ${sum('ordersTarget')})</span></div>
+    <div class="tile"><b>${(D.orgs||[]).length}</b><span>باركودات صادرة (مؤسسات + أفراد)</span></div>
+    <div class="tile y"><b>${money((D.orgs||[]).reduce((a,o)=>a+o.owed,0))}</b><span>كاش باك ممثلين مستحق (د.ع)</span></div>`;
   $('reps').innerHTML = R.length ? R.map(x=>`<div class="box repc">
     <div class="hd"><b>${esc(x.rep)}</b><span class="tag ${x.subs>=T.subs&&x.visits>=T.visits&&x.actPct>=T.actPct?'t-active':'t-pending'}">${x.subs>=T.subs&&x.visits>=T.visits&&x.actPct>=T.actPct?'✓ حقق الأهداف':'قيد التنفيذ'}</span></div>
+    ${x.dailyTarget?`<div class="hint" style="font-size:13px">بدأ ${esc(x.start)} · الشهر ${x.monthNo} — التارجت ${x.dailyTarget} طلب يومياً</div>`+bar('طلبات اليوم',x.ordersToday,x.dailyTarget)+bar('طلبات الشهر',x.ordersMonth,x.ordersTarget):''}
     ${bar('الاشتراكات',x.subs,T.subs)}${bar('زيارات المؤسسات',x.visits,T.visits)}${bar('نسبة التفعيل',x.actPct,T.actPct,'%')}
     <div class="extra"><span>✓ متفعّلة: <b>${x.active}</b></span><span>⏳ بالانتظار: <b>${x.pending}</b></span><span>✗ ما تفعّلت: <b>${x.failed}</b></span><span>💵 استلم من اشتراكات: <b>${money(x.cash)}</b> د.ع</span><span>🎟️ بطاقات خصم: <b>${x.disc}</b> (استُخدم ${x.used})</span><span>🏨 طلبات فنادق: <b>${x.hotelOrders}</b> (${money(x.cashback)} د.ع)</span></div>
   </div>`).join('') : '<div class="box"><p class="hint">لا يوجد مندوبين</p></div>';
   renderInst();
+  const O=D.orgs||[];
+  $('otbl').innerHTML = O.length ? '<tr><th>الاسم</th><th>النوع</th><th>الكود</th><th>المندوب</th><th>الخصم</th><th>الممثل</th><th>طلبات الشهر</th><th>مبيعات الشهر</th><th>كاش باك الشهر</th><th>مستحق</th><th></th></tr>'+O.map(o=>`<tr><td><b>${esc(o.name)}</b>${o.active?'':' <span class="tag t-failed">موقوف</span>'}</td><td>${o.kind==='org'?esc(o.cat):'👤 فرد'}</td><td dir="ltr">${esc(o.code)}</td><td>${esc(o.rep)}</td><td>${o.discount}%</td><td>${o.kind==='org'?esc(o.mgr)+'<br><span dir="ltr">'+esc(o.mphone)+'</span>':'—'}</td><td>${o.orders}</td><td>${money(o.sales)}</td><td>${money(o.cbMonth)}</td><td><b>${money(o.owed)}</b></td><td>${o.owed?`<button class="btn sm" onclick="orgPaid('${esc(o.code)}',this)">تم الدفع</button>`:''}</td></tr>`).join('') : '<tr><td class="hint">ما صدر باركود بعد</td></tr>';
+  const R2=D.orders||[];
+  $('ordtbl').innerHTML = R2.length ? '<tr><th>التاريخ</th><th>المؤسسة</th><th>الموظف/الزبون</th><th>الهاتف</th><th>الميلاد</th><th>الفاتورة</th><th>بعد الخصم</th><th>كاش باك</th><th>المندوب</th></tr>'+R2.map(o=>`<tr><td>${o.date}</td><td>${esc(o.org)}</td><td><b>${esc(o.name)}</b></td><td dir="ltr">${esc(o.phone)}</td><td>${esc(o.birth)}</td><td>${money(o.amount)}</td><td>${money(o.after)} <span class="hint">(${o.discount}%)</span></td><td>${money(o.cashback)}</td><td>${esc(o.rep)}</td></tr>`).join('') : '<tr><td class="hint">لا توجد طلبات بهذا الشهر</td></tr>';
   $('htbl').innerHTML = D.hotel.length ? '<tr><th>التاريخ</th><th>الفندق</th><th>الاستقبال</th><th>الفاتورة</th><th>كاش باك</th><th>المندوب</th><th></th></tr>'+D.hotel.map(h=>`<tr><td>${h.date}</td><td>${esc(h.hotel)}</td><td>${esc(h.recep)}</td><td>${money(h.amount)}</td><td><b>${money(h.cashback)}</b></td><td>${esc(h.rep)}</td><td>${h.paid?'<span class="tag t-paid">مدفوع</span>':`<button class="btn sm" onclick="paid(${h.row},this)">تم الدفع</button>`}</td></tr>`).join('') : '<tr><td class="hint">لا توجد طلبات</td></tr>';
   $('vtbl').innerHTML = D.visits.length ? '<tr><th>التاريخ</th><th>المندوب</th><th>المؤسسة</th><th>النوع</th><th>المسؤول</th><th>النتيجة</th><th>الموقع</th><th>ملاحظات</th></tr>'+D.visits.map(v=>`<tr><td>${v.flag?'⚠ ':''}${v.date}</td><td>${esc(v.rep)}</td><td><b>${esc(v.name)}</b></td><td>${esc(v.type)}</td><td>${esc(v.contact)}${v.cphone?'<br><span dir="ltr">'+esc(v.cphone)+'</span>':''}</td><td>${esc(v.result)}</td><td>${v.link?`<a href="${esc(v.link)}" target="_blank">📍 فتح</a>${v.acc?'<br><span class="hint">±'+v.acc+'م</span>':''}`:'—'}</td><td>${esc(v.notes)}</td></tr>`).join('') : '<tr><td class="hint">لا توجد زيارات بهذا الشهر</td></tr>';
 }
@@ -209,6 +229,11 @@ function renderInst(){
 async function paid(row,btn){
   btn.disabled=true;
   try{ const r=await call({action:'markPaid',pw,row}); if(r.ok){ const h=D.hotel.find(x=>x.row===row); if(h) h.paid=true; render(); } else alert(r.msg); }
+  catch(e){ alert('تعذّر الاتصال'); btn.disabled=false; }
+}
+async function orgPaid(code,btn){
+  btn.disabled=true;
+  try{ const r=await call({action:'orgPaid',pw,code}); if(r.ok){ load(); } else { alert(r.msg); btn.disabled=false; } }
   catch(e){ alert('تعذّر الاتصال'); btn.disabled=false; }
 }
 $('pw').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
