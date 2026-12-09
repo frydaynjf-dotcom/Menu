@@ -563,6 +563,9 @@ html{background:#0289F0;color-scheme:only light;-webkit-text-size-adjust:100%;te
 .ocard{border:2.5px solid #141414;border-radius:18px;padding:12px 14px;background:#fff8e1;box-shadow:3px 4px 0 #141414;color:#141414}
 .ocard h3{margin:0 0 4px;font-size:1.15rem;color:#d6402b}
 .ocard p{margin:0 0 8px;color:#333;font-weight:600;line-height:1.6;white-space:pre-line}
+.ocard.dcard{background:color-mix(in srgb,#22c55e 12%,var(--card))}
+.ocard .dareas{font-size:.88rem;color:var(--muted)}
+.ocard .dtag{font-weight:800;font-size:.85rem;background:#141414;color:#fff;border-radius:999px;padding:2px 10px}
 .ocard .orow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .cline .otag{display:inline-block;margin-inline-end:6px;font-size:.72rem;font-weight:800;color:#fff;background:#d6402b;border-radius:999px;padding:0 8px;vertical-align:2px}
 .ohint{font-weight:800;font-size:.9rem;color:#141414;background:#fff3c4;border:2px solid #141414;border-radius:12px;padding:6px 10px}
@@ -1832,6 +1835,20 @@ function refreshStatus(){
 }
 const hotline = () => String(DATA.info.hotline || '').trim();
 const activeOffers = () => (DATA.offers || []).filter(o => o && !o.off && (o.title || o.desc));
+/* عروض التوصيل: تنبني لحالها من زونات التوصيل حتى تبقى مطابقة لأسعارها */
+function deliveryOffers(){
+  if (typeof ZONES === 'undefined' || !ZONES || !Array.isArray(ZONES.zones)) return [];
+  return ZONES.zones.filter(z => !(+z.price) || +z.freeOver > 0).map(z => {
+    const nm = String(z.name || '').trim(), p = +z.price || 0, o = +z.freeOver || 0;
+    const areas = String(z.areas || '').split(/[,،.]+/).map(a => a.trim().replace(/\s+/g, ' ')).filter(a => a && a !== '...').join('، ');
+    return { kind: 'delivery', zone: nm,
+      bar: p ? `🛵 توصيل مجاني لـ${nm} للطلبات من ${fmt(o)}` : `🛵 توصيل مجاني دائماً لـ${nm}`,
+      title: p ? `توصيل مجاني 🛵 ${nm}` : `توصيل مجاني دائماً 🛵 ${nm}`,
+      desc: p ? `إذا طلبك ${fmt(o)} أو أكثر، التوصيل علينا (بدل ${fmt(p)}).` : 'التوصيل لهالمنطقة مجاني لكل الطلبات.',
+      areas };
+  });
+}
+const allOffers = () => [...deliveryOffers(), ...activeOffers()];
 const phoneList = () => String(DATA.info.phones || '').split(/[\s,،؛;]+/).filter(Boolean);
 const toIntl = n => { let d = String(n || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (d.startsWith('0')) d = '964' + d.slice(1); return d; };
 const mapLink = () => DATA.info.map || ('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(DATA.info.address || ''));
@@ -1839,21 +1856,21 @@ const WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"
 
 let offerIdx = 0, offerTimer = null;
 function renderOfferBar(){
-  const L = activeOffers(), bar = $c('offerBar');
+  const L = allOffers(), bar = $c('offerBar');
   bar.hidden = !L.length; clearInterval(offerTimer);
   if (!L.length) return;
   const show = () => {
     const o = L[offerIdx % L.length], t = $c('offerTxt');
     t.style.opacity = 0;
-    setTimeout(() => { t.innerHTML = `عرض خاص: ${escC(o.title || o.desc)}${+o.price ? ` · <b>${fmt(o.price)}</b>` : ''}`; t.style.opacity = 1; }, 180);
+    setTimeout(() => { t.innerHTML = o.kind === 'delivery' ? escC(o.bar) : `عرض خاص: ${escC(o.title || o.desc)}${+o.price ? ` · <b>${fmt(o.price)}</b>` : ''}`; t.style.opacity = 1; }, 180);
   };
   $c('offerN').textContent = L.length > 1 ? `${L.length} عروض` : 'شوف العرض';
   offerIdx = offerIdx % L.length; show();
   if (L.length > 1) offerTimer = setInterval(() => { offerIdx++; show(); }, 4000);
 }
 function renderOffers(){
-  const L = activeOffers(), h = hotline();
-  $c('offerBody').innerHTML = `<div class="olist">${L.map(o => `<div class="ocard"><h3>${escC(o.title || 'عرض خاص')}</h3>${o.desc ? `<p>${escC(o.desc)}</p>` : ''}<div class="orow">${+o.price ? `<span class="price">${fmt(o.price)}</span>` : '<span></span>'}${cartCtrl(OFFER_CAT, offerItem(o))}</div></div>`).join('')}</div>
+  const L = activeOffers(), h = hotline(), DL = deliveryOffers();
+  $c('offerBody').innerHTML = `<div class="olist">${DL.map(o => `<div class="ocard dcard"><h3>${escC(o.title)}</h3><p>${escC(o.desc)}</p>${o.areas ? `<p class="dareas">📍 ${escC(o.areas)}</p>` : ''}<div class="orow"><span class="dtag">يتطبّق تلقائياً بالسلة</span><button class="addbtn" type="button" data-zmap>شوف منطقتك</button></div></div>`).join('')}${L.map(o => `<div class="ocard"><h3>${escC(o.title || 'عرض خاص')}</h3>${o.desc ? `<p>${escC(o.desc)}</p>` : ''}<div class="orow">${+o.price ? `<span class="price">${fmt(o.price)}</span>` : '<span></span>'}${cartCtrl(OFFER_CAT, offerItem(o))}</div></div>`).join('')}</div>
     <div class="ordbtns" style="margin-top:14px">
       <div id="offerGo"></div>
       ${DATA.info.whatsapp ? `<a class="wa" href="https://wa.me/${toIntl(DATA.info.whatsapp)}?text=${encodeURIComponent('مرحبا، أريد أطلب العرض الخاص')}" target="_blank" rel="noopener">${WA_ICON}اطلب العرض على واتساب</a>` : ''}
@@ -1949,10 +1966,11 @@ if (!cust.type) cust.type = 'delivery';
 const saveCust = () => { try { localStorage.setItem('fryday_customer', JSON.stringify(cust)); } catch (e) {} };
 
 /* ---------- زونات التوصيل ---------- */
-let ZONES = null;
+var ZONES = null;
 fetch('zones.json?v=' + Math.floor(Date.now() / 6e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
   if (d && Array.isArray(d.zones)) ZONES = d;
   if (!$c('cartSheet').hidden && cartCount()) renderDelivery();
+  renderOfferBar(); if (!$c('offerSheet').hidden) renderOffers();
 }).catch(() => {});
 function inPoly(lat, lng, pts){
   let inside = false;
@@ -2223,7 +2241,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') ['cartSheet', 'infoSh
 $c('cartfab').addEventListener('click', () => openSheet('cartSheet'));
 $c('stchip').addEventListener('click', () => openSheet('infoSheet'));
 $c('offerBar').addEventListener('click', () => openSheet('offerSheet'));
-$c('offerBody').addEventListener('click', e => { if (e.target.closest('#toCart')){ closeSheet('offerSheet'); openSheet('cartSheet'); } });
+$c('offerBody').addEventListener('click', e => { if (e.target.closest('[data-zmap]')){ openMapPick(); return; } if (e.target.closest('#toCart')){ closeSheet('offerSheet'); openSheet('cartSheet'); } });
 
 (function(){
   const setVh = () => { const h = (window.visualViewport ? visualViewport.height : innerHeight); document.documentElement.style.setProperty('--vh', h + 'px'); dispatchEvent(new Event('resize')); };
