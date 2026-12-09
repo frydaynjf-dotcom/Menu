@@ -432,6 +432,38 @@ header{position:relative}
 .seg{display:flex;gap:8px}
 .seg button{flex:1;font:inherit;font-weight:800;font-size:1rem;color:#141414;background:#fff;border:2.5px solid #141414;border-radius:999px;padding:5px;box-shadow:3px 3px 0 var(--shadow);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--yellow)}
+/* موقع التوصيل والزونات */
+.locbox{display:grid;gap:8px;border:2.5px solid #141414;border-radius:18px;padding:10px 12px;background:var(--card)}
+.locbox[hidden]{display:none}
+.locbox .lt{font-weight:800;color:var(--ink);font-size:1rem}
+.locbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.locbtns button{font:inherit;font-weight:800;font-size:.95rem;color:#141414;background:#fff;border:2.5px solid #141414;border-radius:14px;padding:8px 6px;min-height:46px;box-shadow:3px 3px 0 var(--shadow);cursor:pointer}
+.locbtns button.pri{background:var(--yellow)}
+.locinfo{font-weight:800;font-size:.95rem;border-radius:12px;padding:8px 10px;background:color-mix(in srgb,var(--blue) 10%,var(--card));color:var(--ink);line-height:1.5}
+.locinfo.ok{background:color-mix(in srgb,#22c55e 16%,var(--card))}
+.locinfo.bad{background:color-mix(in srgb,#e8442e 14%,var(--card));border:2px solid #e8442e}
+.locinfo small{display:block;font-weight:700;color:var(--muted)}
+.locbox details summary{cursor:pointer;font-weight:800;font-size:.88rem;color:var(--muted)}
+.locbox input{font:inherit;font-size:16px;border:2px solid #141414;border-radius:12px;padding:8px 10px;width:100%;margin-top:6px;direction:ltr;background:#fff;color:#141414}
+.locbox.bad{border-color:#e8442e;box-shadow:0 0 0 3px color-mix(in srgb,#e8442e 30%,transparent)}
+.crow{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin:2px 0}
+.crow .price{font-size:1rem}
+.freehint{font-weight:800;font-size:.9rem;background:#fff3c4;border:2px dashed #141414;border-radius:12px;padding:6px 10px;margin:6px 0 0;color:#141414}
+#mapSheet{position:fixed;inset:0;z-index:48;background:#0289F0;display:flex;flex-direction:column}
+#mapSheet[hidden]{display:none}
+#mapSheet .mtop{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);background:#0289F0;border-bottom:3px solid #141414}
+#mapSheet .mtop b{flex:1;color:#fff;font-family:"Lalezar",sans-serif;font-weight:400;font-size:1.3rem;text-shadow:2px 2px 0 #141414}
+#mapSheet .mx{font:inherit;font-weight:800;background:#fff;border:2.5px solid #141414;border-radius:12px;min-width:44px;min-height:44px;cursor:pointer}
+#pickMap{flex:1;position:relative;background:#dfe7ee}
+.mpin{position:absolute;left:50%;top:50%;z-index:900;transform:translate(-50%,-100%);font-size:44px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(0,0,0,.35))}
+.mpin::after{content:"";position:absolute;left:50%;bottom:-4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#141414;opacity:.35}
+#mapSheet .mbot{display:grid;gap:8px;padding:10px 12px;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px);background:var(--card);border-top:3px solid #141414}
+#mapSheet .mzone{font-weight:800;text-align:center;color:var(--ink)}
+#mapSheet .mbtns{display:grid;grid-template-columns:auto 1fr;gap:8px}
+#mapSheet .mbtns button{font:inherit;font-weight:800;font-size:1.05rem;border:2.5px solid #141414;border-radius:14px;min-height:50px;padding:6px 14px;box-shadow:3px 3px 0 #141414;cursor:pointer;background:#fff;color:#141414}
+#mapSheet .mbtns .go{background:var(--yellow)}
+.mrest{width:36px;height:36px;border-radius:50%;background:var(--yellow);border:3px solid #141414;display:grid;place-items:center;font-size:18px}
+.mload{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:#141414}
 .cwarn{background:color-mix(in srgb,#e8442e 14%,var(--card));border:2px solid #e8442e;border-radius:14px;padding:8px 12px;font-weight:800;margin-top:12px}
 .wa{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;font:inherit;font-weight:800;font-size:1.2rem;
   color:#fff;background:#25d366;border:3px solid #141414;border-radius:999px;padding:9px;box-shadow:4px 5px 0 var(--shadow);cursor:pointer;text-decoration:none}
@@ -585,6 +617,12 @@ a.wa.call{background:#ffe11a;color:#141414;text-decoration:none}
 </section>
 
 <button class="cartfab" id="cartfab" type="button" hidden="" aria-label="السلة"><span class="ci" aria-hidden="true">🛒</span><b id="cartN">0</b><span id="cartT"></span></button>
+<div id="mapSheet" hidden role="dialog" aria-modal="true" aria-label="اختار موقع التوصيل">
+  <div class="mtop"><b>حرّك الخريطة وحط الدبوس على بيتك</b><button class="mx" type="button" id="mapClose" aria-label="إغلاق">✕</button></div>
+  <div id="pickMap"><div class="mload" id="mapLoading">جاري تحميل الخريطة…</div><div class="mpin" aria-hidden="true">📍</div></div>
+  <div class="mbot"><div class="mzone" id="mapZone">…</div>
+    <div class="mbtns"><button type="button" id="mapMe">📍 موقعي</button><button type="button" class="go" id="mapOk">✓ أكّد الموقع</button></div></div>
+</div>
 <div class="sheet" id="cartSheet" hidden="" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
   <div class="sheetcard">
     <div class="shead"><h2 id="cartTitle">سلتك</h2><button class="gx" type="button" data-close="" aria-label="إغلاق">✕</button></div>
@@ -1910,6 +1948,129 @@ let cust = (() => { try { return JSON.parse(localStorage.getItem('fryday_custome
 if (!cust.type) cust.type = 'delivery';
 const saveCust = () => { try { localStorage.setItem('fryday_customer', JSON.stringify(cust)); } catch (e) {} };
 
+/* ---------- زونات التوصيل ---------- */
+let ZONES = null;
+fetch('zones.json?v=' + Math.floor(Date.now() / 6e5), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (d && Array.isArray(d.zones)) ZONES = d;
+  if (!$c('cartSheet').hidden && cartCount()) renderDelivery();
+}).catch(() => {});
+function inPoly(lat, lng, pts){
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){
+    const yi = pts[i][0], xi = pts[i][1], yj = pts[j][0], xj = pts[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+const zoneAt = (lat, lng) => ZONES ? ZONES.zones.find(z => z.pts && z.pts.length > 2 && inPoly(lat, lng, z.pts)) || null : null;
+const hasCoords = l => l && isFinite(l.lat) && isFinite(l.lng);
+const mapsLink = l => hasCoords(l) ? `https://maps.google.com/?q=${(+l.lat).toFixed(6)},${(+l.lng).toFixed(6)}` : (l && l.link) || '';
+/* حالة التوصيل: noloc | unknown | outside | zone */
+function delivery(){
+  if (cust.type !== 'delivery') return null;
+  const l = cust.loc, sub = cartTotal();
+  if (!l || (!hasCoords(l) && !l.link)) return { st: 'noloc' };
+  if (!hasCoords(l) || !ZONES) return { st: 'unknown' };
+  const z = zoneAt(+l.lat, +l.lng);
+  if (!z) return { st: 'outside', refuse: ZONES.outside === 'no' };
+  const price = +z.price || 0, over = +z.freeOver || 0;
+  const free = !price || (over > 0 && sub >= over);
+  return { st: 'zone', z, name: String(z.name || '').trim(), fee: free ? 0 : price, free, left: (!free && over > 0) ? over - sub : 0 };
+}
+/* يستخرج الإحداثيات من رابط Google Maps أو من رقمين */
+function parseLoc(txt){
+  const t = decodeURIComponent(String(txt || '').trim()); if (!t) return null;
+  const pats = [/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/, /[?&](?:q|query|ll|destination|daddr|center)=(?:loc:)?(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/, /\/place\/(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/, /^(-?\d{1,2}\.\d+)\s*[,،\s]\s*(-?\d{1,3}\.\d+)$/];
+  for (const re of pats){ const m = t.match(re); if (m){ const lat = +m[1], lng = +m[2]; if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng, src: 'link', link: /^https?:/i.test(t) ? t : '' }; } }
+  if (/^https?:\/\/\S*(goo\.gl|google\.[a-z.]+\/maps|maps\.app)/i.test(t)) return { link: t, src: 'link' };
+  return false;
+}
+function renderDelivery(){
+  const sub = cartTotal(), d = delivery();
+  const box = $c('delRows'); if (!box) return;
+  let fee = 0, feeTxt = '';
+  if (d){
+    if (d.st === 'zone'){ fee = d.fee; feeTxt = d.free ? 'مجاني 🎉' : fmt(d.fee); }
+    else if (d.st === 'outside' && d.refuse) feeTxt = 'ما نوصل لهالمنطقة';
+    else feeTxt = d.st === 'noloc' ? 'حدد موقعك' : 'يتحدد ويا الموظف';
+  }
+  box.innerHTML = d ? `
+    <div class="crow"><span>التوصيل${d.st === 'zone' && d.name ? ` <small class="muted">(${escC(d.name)})</small>` : ''}</span><span class="price">${feeTxt}</span></div>
+    <div class="ctotal" style="margin-top:6px"><span>المجموع الكلي</span><span class="price">${fmt(sub + fee)}</span></div>
+    ${d.st === 'zone' && d.left > 0 ? `<p class="freehint">🎁 باقي ${fmt(d.left)} وتصير التوصيلة مجانية</p>` : ''}` : '';
+  const info = $c('locInfo'); if (!info) return;
+  const l = cust.loc;
+  if (!d || d.st === 'noloc'){ info.className = 'locinfo'; info.innerHTML = 'حدد موقعك حتى نعرف سعر التوصيل<small>«حدد موقعي» يجيب موقعك من الموبايل مباشرة</small>'; return; }
+  const acc = l && l.acc ? ` · الدقة تقريباً ${Math.round(l.acc)} م` : '';
+  if (d.st === 'zone'){ info.className = 'locinfo ok'; info.innerHTML = `✅ تم تحديد موقعك: ${escC(d.name)}<small>${d.free ? 'التوصيل مجاني لطلبك' : 'سعر التوصيل ' + fmt(d.fee)}${acc}</small>`; return; }
+  if (d.st === 'outside'){
+    info.className = 'locinfo bad';
+    info.innerHTML = d.refuse ? 'عذراً، ما نوصل لمنطقتك حالياً<small>تكدر تختار «استلام بنفسي»، أو تعدّل الموقع إذا مو مضبوط</small>' : `موقعك برّا مناطق التوصيل<small>نتصل بيك ونحدد سعر التوصيل${acc}</small>`;
+    return;
+  }
+  info.className = 'locinfo ok';
+  info.innerHTML = `✅ انضاف رابط موقعك<small>سعر التوصيل يحدده الموظف بعد ما يشوف الموقع. للسعر المباشر اضغط «حدد موقعي».</small>`;
+}
+function setLoc(l){ cust.loc = l; saveCust(); const b = $c('locBox'); if (b) b.classList.remove('bad'); renderDelivery(); }
+function gpsLoc(btn){
+  if (!navigator.geolocation){ alert('موبايلك ما يدعم تحديد الموقع، اختار من الخريطة'); return; }
+  const t = btn ? btn.textContent : ''; if (btn){ btn.disabled = true; btn.textContent = 'جاري التحديد…'; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    if (btn){ btn.disabled = false; btn.textContent = t; }
+    const l = { lat: +pos.coords.latitude.toFixed(6), lng: +pos.coords.longitude.toFixed(6), acc: pos.coords.accuracy, src: 'gps' };
+    if (!$c('mapSheet').hidden && pickMap){ pickMap.setView([l.lat, l.lng], 17); return; }
+    setLoc(l);
+    if (l.acc > 250) openMapPick();
+  }, err => {
+    if (btn){ btn.disabled = false; btn.textContent = t; }
+    alert(err.code === 1 ? 'ما سمحت للموقع. تكدر تسمح من إعدادات المتصفح، أو اختار موقعك من الخريطة.' : 'ما كدرنا نحدد موقعك، اختاره من الخريطة.');
+    if (err.code !== 1) openMapPick();
+  }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+/* خريطة اختيار الموقع (تنحمل بس لما يفتحها الزبون) */
+let pickMap = null, leafletP = null;
+function loadLeaflet(){
+  if (window.L) return Promise.resolve();
+  if (leafletP) return leafletP;
+  leafletP = new Promise((res, rej) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+    const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload = res; sc.onerror = () => { leafletP = null; rej(); }; document.head.appendChild(sc);
+  });
+  return leafletP;
+}
+function mapZoneText(){
+  if (!pickMap) return;
+  const c = pickMap.getCenter(), z = zoneAt(c.lat, c.lng), sub = cartTotal();
+  let t;
+  if (!ZONES) t = 'حط الدبوس على مكانك';
+  else if (z){ const p = +z.price || 0, o = +z.freeOver || 0; t = `📍 ${String(z.name || '').trim()} · التوصيل ${!p || (o && sub >= o) ? 'مجاني 🎉' : fmt(p)}`; }
+  else t = ZONES.outside === 'no' ? '⚠️ هالمكان برّا مناطق التوصيل' : '📍 برّا المناطق، السعر يتحدد ويا الموظف';
+  $c('mapZone').textContent = t;
+}
+async function openMapPick(){
+  $c('mapSheet').hidden = false;
+  try { await loadLeaflet(); } catch (e) { $c('mapLoading').textContent = 'ما انحملت الخريطة، تأكد من النت'; return; }
+  $c('mapLoading').hidden = true;
+  const REST = (ZONES && ZONES.restaurant) || [32.0137625, 44.344671875];
+  const start = hasCoords(cust.loc) ? [+cust.loc.lat, +cust.loc.lng] : REST;
+  if (!pickMap){
+    pickMap = L.map('pickMap', { zoomControl: true, attributionControl: true }).setView(start, hasCoords(cust.loc) ? 17 : 14);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(pickMap);
+    L.marker(REST, { icon: L.divIcon({ className: '', html: '<div class="mrest">🍟</div>', iconSize: [36, 36], iconAnchor: [18, 18] }), interactive: false }).addTo(pickMap);
+    if (ZONES) ZONES.zones.forEach(z => L.polygon(z.pts, { color: z.color || '#0289F0', weight: 1.5, fillOpacity: .08, interactive: false }).addTo(pickMap));
+    pickMap.on('move', mapZoneText);
+  } else { pickMap.invalidateSize(); pickMap.setView(start, hasCoords(cust.loc) ? 17 : 14); }
+  setTimeout(() => { pickMap.invalidateSize(); mapZoneText(); }, 60);
+}
+$c('mapClose').addEventListener('click', () => { $c('mapSheet').hidden = true; });
+$c('mapMe').addEventListener('click', e => gpsLoc(e.currentTarget));
+$c('mapOk').addEventListener('click', () => {
+  if (!pickMap) return;
+  const c = pickMap.getCenter();
+  setLoc({ lat: +c.lat.toFixed(6), lng: +c.lng.toFixed(6), src: 'map' });
+  $c('mapSheet').hidden = true;
+});
+
 function renderLines(){
   $c('cartLines').innerHTML = cartLines().map(l => `
     <div class="cline">
@@ -1919,6 +2080,7 @@ function renderLines(){
       <input class="cnote" type="text" maxlength="120" data-note="${escC(l.k)}" value="${escC(cartNotes[l.k] || '')}" placeholder="✏️ ملاحظة لهذا الطبق (مثلاً: بدون بصل، حار)" aria-label="ملاحظة على ${escC(lineName(l))}">
     </div>`).join('');
   $c('cartSum').textContent = fmt(cartTotal());
+  renderDelivery();
 }
 function renderCart(){
   cleanCart(); saveCart(); updateFab();
@@ -1931,6 +2093,7 @@ function renderCart(){
   body.innerHTML = `
     <div id="cartLines"></div>
     <div class="ctotal"><span>المجموع</span><span class="price" id="cartSum"></span></div>
+    <div id="delRows"></div>
     ${cartLines().some(l => l.it.offer && !linePrice(l)) ? `<p class="muted" style="font-size:.85rem">العروض اللي بدون سعر يحسبها الموظف ويا طلبك. أضف أطباق العرض من المنيو إذا العرض يحتاجها.</p>` : ''}
     <div class="cform">
       <div class="seg" role="group" aria-label="نوع الطلب">
@@ -1939,7 +2102,13 @@ function renderCart(){
       </div>
       <label>الاسم<input id="cuName" autocomplete="name" value="${escC(cust.name)}"></label>
       <label>رقم الهاتف<input id="cuPhone" type="tel" inputmode="numeric" autocomplete="tel" dir="ltr" maxlength="11" placeholder="07XXXXXXXXX" value="${escC(cust.phone)}"><small class="phint" id="cuPhoneHint">${phoneOk(cust.phone) ? '' : '11 رقم، مثل 07801234567'}</small></label>
-      <label id="cuAddrL" ${cust.type === 'delivery' ? '' : 'hidden'}>عنوان التوصيل<textarea id="cuAddr" rows="2" placeholder="المنطقة، أقرب نقطة دالة">${escC(cust.addr)}</textarea></label>
+      <div class="locbox" id="locBox" ${cust.type === 'delivery' ? '' : 'hidden'}>
+        <div class="lt">📍 موقع التوصيل</div>
+        <div class="locinfo" id="locInfo"></div>
+        <div class="locbtns"><button type="button" class="pri" id="locGps">📍 حدد موقعي</button><button type="button" id="locMap">🗺️ من الخريطة</button></div>
+        <details><summary>عندك رابط موقعك من Google Maps؟</summary><input id="locLink" type="url" inputmode="url" placeholder="الصق الرابط هنا" value="${escC(cust.loc && cust.loc.src === 'link' ? cust.loc.link || (cust.loc.lat + ',' + cust.loc.lng) : '')}"></details>
+      </div>
+      <label id="cuAddrL" ${cust.type === 'delivery' ? '' : 'hidden'}>العنوان وأقرب نقطة دالة<textarea id="cuAddr" rows="2" placeholder="مثلاً: حي الأمير، قرب جامع…، بيت بباب أسود">${escC(cust.addr)}</textarea></label>
       ${cartLines().some(l => l.it.offer) ? `<div class="ohint">🔥 إذا العرض بيه اختيارات، اكتبها بخانة الملاحظة تحت العرض</div>` : ''}
       <label>ملاحظات عامة على الطلب (اختياري)<textarea id="cuNote" rows="2" placeholder="مثلاً: لا تدق الجرس، الطلب للساعة 9"></textarea></label>
     </div>
@@ -1957,11 +2126,20 @@ function cartMessage(){
   const note = $c('cuNote').value.trim();
   return [
     '🍟 *طلب جديد - فراي دي*', sep, ...rows, sep,
-    `*المجموع: ${fmt(cartTotal())}*`,
+    ...(() => {
+      const d = delivery(), sub = cartTotal();
+      if (!d) return [`*المجموع: ${fmt(sub)}*`];
+      const fee = d.st === 'zone' ? d.fee : 0;
+      const ft = d.st === 'zone' ? (d.free ? 'مجاني 🎉' : fmt(d.fee)) : 'يتحدد ويا الموظف';
+      return [`المجموع: ${fmt(sub)}`, `التوصيل: ${ft}`, `*المجموع الكلي: ${fmt(sub + fee)}*${d.st === 'zone' ? '' : ' + التوصيل'}`];
+    })(),
     `نوع الطلب: ${cust.type === 'delivery' ? '🛵 توصيل' : '🏃 استلام من المطعم'}`,
     `الاسم: ${cust.name}`,
     `الهاتف: ${cust.phone}`,
-    cust.type === 'delivery' ? `العنوان: ${cust.addr}` : '',
+    ...(cust.type === 'delivery' ? (() => {
+      const d = delivery();
+      return [d && d.st === 'zone' ? `الزون: ${d.name}` : (d && d.st === 'outside' ? 'الزون: برّا مناطق التوصيل' : ''), mapsLink(cust.loc) ? `📍 الموقع: ${mapsLink(cust.loc)}` : '', `العنوان: ${cust.addr}`];
+    })() : []),
     note ? `ملاحظات: ${note}` : ''
   ].filter(Boolean).join('\n');
 }
@@ -1971,8 +2149,12 @@ $c('cartBody').addEventListener('click', e => {
     cust.type = seg.dataset.type; saveCust();
     document.querySelectorAll('#cartBody [data-type]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === cust.type)));
     $c('cuAddrL').hidden = cust.type !== 'delivery';
+    $c('locBox').hidden = cust.type !== 'delivery';
+    renderDelivery();
     return;
   }
+  if (e.target.closest('#locGps')){ gpsLoc(e.target.closest('#locGps')); return; }
+  if (e.target.closest('#locMap')){ openMapPick(); return; }
   if (e.target.closest('#clearCart')){
     if (!confirm('تفرّغ السلة؟')) return;
     cart = {}; cartNotes = {}; saveCart(); updateFab();
@@ -1995,6 +2177,9 @@ $c('cartBody').addEventListener('click', e => {
     if (!cust.name || !phoneOk(cust.phone) || (cust.type === 'delivery' && !cust.addr)){
       (!cust.name ? nm : !phoneOk(cust.phone) ? ph : ad).focus(); return;
     }
+    const dv = delivery();
+    if (dv && dv.st === 'noloc'){ const b = $c('locBox'); b.classList.add('bad'); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    if (dv && dv.st === 'outside' && dv.refuse){ const b = $c('locBox'); b.classList.add('bad'); b.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     saveCust();
     const num = toIntl(DATA.info.whatsapp);
     if (!num){ alert('رقم الواتساب مو مضاف، أضيفه من لوحة الإدارة'); return; }
@@ -2017,6 +2202,11 @@ $c('cartBody').addEventListener('input', e => {
     $c('cuPhoneHint').textContent = phoneOk(v) ? '' : v ? `باقي ${11 - v.length} رقم` : '11 رقم، مثل 07801234567';
   }
   if (e.target.id === 'cuAddr'){ cust.addr = e.target.value; e.target.classList.remove('bad'); saveCust(); }
+  if (e.target.id === 'locLink'){
+    const r = parseLoc(e.target.value);
+    if (r) setLoc(r);
+    else if (r === false && e.target.value.trim()) { const i = $c('locInfo'); i.className = 'locinfo bad'; i.innerHTML = 'هذا مو رابط موقع<small>من Google Maps اضغط على موقعك ← مشاركة ← نسخ الرابط</small>'; }
+  }
 });
 
 /* ---------- فتح وغلق النوافذ ---------- */

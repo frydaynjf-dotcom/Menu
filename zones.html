@@ -82,7 +82,7 @@ textarea.out{width:100%;min-height:90px;font:12px/1.4 ui-monospace,monospace;dir
     <p class="muted">١. اضغط «+ زون جديد» وبعدين اضغط على الخريطة نقطة نقطة حول المنطقة، وبالأخير «خلص الرسم».<br>
     ٢. اكتب اسم الزون وسعر التوصيل. حط السعر 0 إذا التوصيل مجاني بهالزون.<br>
     ٣. تكدر تسحب نقاط أي زون حتى تعدله، والنقاط البرتقالية الصغيرة تضيف نقطة جديدة.<br>
-    كلشي ينحفظ لحاله بهالجهاز. لما تخلص اضغط «انسخ الزونات» ودزها لـ Claude.</p>
+    الزونات اللي بالمنيو حالياً تنفتح هنا لحالها. أي تعديل ينحفظ بهالجهاز، ولما تخلص اضغط «انسخ الزونات» ودزها لـ Claude حتى يحدّث المنيو.</p>
   </div>
   <div class="row">
     <button class="btn y" id="addZone" type="button">+ زون جديد</button>
@@ -317,6 +317,11 @@ $('load').onclick = () => {
 
 renderList(); drawZones();
 if (state.zones.length) $('fitAll').click();
+else fetch('zones.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || !Array.isArray(d.zones) || state.zones.length) return;
+  state.zones = d.zones; state.outside = d.outside || 'call'; $('outside').value = state.outside;
+  renderList(); drawZones(); $('fitAll').click(); toast('هذني الزونات المستخدمة بالمنيو حالياً');
+}).catch(() => {});
 }
 </script>
 </body>
