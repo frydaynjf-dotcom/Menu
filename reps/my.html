@@ -143,6 +143,11 @@ async function load(){
   }catch(e){ $('me').innerHTML='<p class="hint">تعذّر الاتصال — حدّث الصفحة</p>'; $('offs').innerHTML=''; }
 }
 function money(n){ return Number(n||0).toLocaleString('en-US'); }
+async function tgConfirm(ph){
+  $('tgMsg').textContent='جاري الربط...';
+  try{ const r=await fetch(API+'?action=tgLink&code='+encodeURIComponent(CODE)+'&phone='+ph).then(x=>x.json());
+    if(r.ok){ mgrCheck(); } else $('tgMsg').textContent=r.msg; }catch(e){ $('tgMsg').textContent='تعذّر الاتصال'; }
+}
 async function mgrCheck(){
   const ph=String($('mPhone').value).split('').filter(c=>c>='0'&&c<='9').join('');
   if(ph.length!==11){ $('mRes').innerHTML='<p class="hint" style="color:#b3410b">الرقم لازم 11 رقم</p>'; return; }
@@ -150,7 +155,9 @@ async function mgrCheck(){
   try{
     const r=await fetch(API+'?action=mgrBal&code='+encodeURIComponent(CODE)+'&phone='+ph).then(x=>x.json());
     if(!r.ok){ $('mRes').innerHTML='<p class="hint" style="color:#b3410b">'+esc(r.msg)+'</p>'; return; }
-    $('mRes').innerHTML=`<div class="off now" style="text-align:center"><div>أهلاً ${esc(r.mgr)} 👋</div><div style="font:800 36px Tajawal;margin:6px 0" dir="ltr">${money(r.bal)} <span style="font-size:18px">د.ع</span></div><div style="font-weight:700">رصيدك الحالي</div><div class="hint" style="color:#333;margin-top:6px">طلبات المؤسسة هذا الشهر: ${r.ordersMonth} · كاش باكك هذا الشهر: ${money(r.cbMonth)} د.ع</div><div style="margin-top:8px;font-size:14px">للصرف: اطلب من فراي دي وكول للكاشير يصرف من رصيدك برقمك</div></div>`;
+    $('mRes').innerHTML=`<div class="off now" style="text-align:center"><div>أهلاً ${esc(r.mgr)} 👋</div><div style="font:800 36px Tajawal;margin:6px 0" dir="ltr">${money(r.bal)} <span style="font-size:18px">د.ع</span></div><div style="font-weight:700">رصيدك الحالي</div><div class="hint" style="color:#333;margin-top:6px">طلبات المؤسسة هذا الشهر: ${r.ordersMonth} · كاش باكك هذا الشهر: ${money(r.cbMonth)} د.ع</div><div style="margin-top:8px;font-size:14px">للصرف: اطلب من فراي دي وكول للكاشير يصرف من رصيدك برقمك</div></div>`
+      + (r.tgBot ? (r.tgLinked ? '<p style="text-align:center;margin-top:10px;font-weight:700;color:#11603a">✓ إشعارات التلكرام مفعّلة</p>'
+        : `<div class="off" style="margin-top:10px;text-align:center"><b>🔔 خلّي توصلك رسالة بكل طلب من موظفيك</b><a class="btn" style="background:#229ED9;color:#fff;margin-top:10px" href="https:${SL}${SL}t.me${SL}${esc(r.tgBot)}?start=${encodeURIComponent(CODE)}" target="_blank">١. افتح البوت واضغط Start</a><button class="btn sec" style="margin-top:8px" onclick="tgConfirm('${ph}')">٢. ضغطت Start — تأكيد</button><div id="tgMsg" class="hint" style="margin-top:6px"></div></div>`) : '');
   }catch(e){ $('mRes').innerHTML='<p class="hint">تعذّر الاتصال</p>'; }
 }
 async function loadZones(){

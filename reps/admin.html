@@ -156,6 +156,12 @@ a{color:var(--g)}
       <div class="scroll"><table class="tbl" id="itbl"></table></div>
     </div>
 
+    <h3>👑 أرصدة الممثلين</h3>
+    <div class="box">
+      <p class="hint" style="margin-bottom:8px">رصيد كل ممثل = الكاش باك − اللي صرفه على طلباته − اللي دفعناله نقد. "تم الدفع" يصفّر رصيده. نفس الجدول موجود بورقة "أرصدة الممثلين" بالشيت.</p>
+      <div class="scroll"><table class="tbl" id="mtbl"></table></div>
+    </div>
+
     <h3>🏢 باركود المؤسسات والكاش باك</h3>
     <div class="box">
       <p class="hint" style="margin-bottom:8px">الطلبات والمبيعات لهذا الشهر. "مستحق" = كاش باك الممثل اللي ما ندفع لحد الآن (كل الأشهر).</p>
@@ -209,7 +215,7 @@ async function load(fromLogin){
   }catch(e){ show('vLogin'); m.textContent='تعذّر الاتصال'; m.className='msg err'; }
 }
 function render(){
-  renderOffers();
+  renderOffers(); renderMgrs();
   const T=D.targets, R=D.reps;
   const sum=k=>R.reduce((a,x)=>a+(x[k]||0),0);
   const vis=sum('visits'), act=sum('active');
@@ -283,7 +289,14 @@ async function paid(row,btn){
   try{ const r=await call({action:'markPaid',pw,row}); if(r.ok){ const h=D.hotel.find(x=>x.row===row); if(h) h.paid=true; render(); } else alert(r.msg); }
   catch(e){ alert('تعذّر الاتصال'); btn.disabled=false; }
 }
+function renderMgrs(){
+  const L=(D.orgs||[]).filter(o=>o.kind==='org').sort((a,b)=>b.owed-a.owed||b.cbAll-a.cbAll);
+  const tot=L.reduce((a,o)=>a+o.owed,0);
+  $('mtbl').innerHTML = L.length ? '<tr><th>الممثل</th><th>الهاتف</th><th>المؤسسة</th><th>كاش باك الكلي</th><th>صرفه على طلبات</th><th>دفعناله نقد</th><th>الرصيد الحالي</th><th>تلكرام</th><th></th></tr>'+L.map(o=>`<tr><td><b>${esc(o.mgr)}</b></td><td dir="ltr">${esc(o.mphone)}</td><td>${esc(o.name)}<br><span class="hint">${esc(o.code)}</span></td><td>${money(o.cbAll||0)}</td><td>${money(o.spentAll||0)}</td><td>${money(o.paidAll||0)}</td><td><b style="font-size:17px">${money(o.owed)}</b></td><td>${o.tg?'✓':'—'}</td><td>${o.owed>0?`<button class="btn sm" onclick="orgPaid('${esc(o.code)}',this)">تم الدفع</button>`:''}</td></tr>`).join('')+`<tr><td colspan="6"><b>المجموع المستحق</b></td><td><b style="font-size:17px">${money(tot)}</b></td><td colspan="2"></td></tr>` : '<tr><td class="hint">ماكو ممثلين بعد</td></tr>';
+}
 async function orgPaid(code,btn){
+  const o=(D.orgs||[]).find(x=>x.code===code);
+  if(!confirm('تأكيد: دفعت '+money(o?o.owed:0)+' د.ع نقد لـ '+(o?o.mgr:'')+'؟ رصيده راح يتصفّر')) return;
   btn.disabled=true;
   try{ const r=await call({action:'orgPaid',pw,code}); if(r.ok){ load(); } else { alert(r.msg); btn.disabled=false; } }
   catch(e){ alert('تعذّر الاتصال'); btn.disabled=false; }
