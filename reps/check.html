@@ -212,9 +212,6 @@ async function saveOrg(){
     if(!r.ok){ m.textContent=r.msg; m.className='msg err'; return; }
     m.innerHTML=`✓ انسجّل طلب <b>${esc(r.name)}</b>${r.isMgr?' 👑 (الممثل)':''}${r.bday?' 🎂 عيد ميلاده اليوم!':''}<br>${r.used?`انخصم من رصيده: <b>${money(r.used)} د.ع</b><br>`:''}المطلوب من الزبون: <b>${money(r.pay!=null?r.pay:r.after)} د.ع</b> (خصم ${money(r.off)})${r.cashback?`<br>كاش باك ${money(r.cashback)} د.ع لـ ${esc(org.mgr)}`:''}${r.isMgr?`<br>رصيد الممثل هسه: <b>${money(r.bal)} د.ع</b>`:''}`;
     if(r.bal!=null) ORGBAL=r.bal;
-    if(org.kind==='org' && !r.isMgr && r.mphone){ let p=r.mphone; if(p.charAt(0)==='0') p='964'+p.slice(1);
-      const t='🧾 طلب جديد من موظفي '+org.name+'\n👤 '+r.name+'\n💵 بعد الخصم: '+money(r.after)+' د.ع'+(r.cashback?'\n🎁 كاش باكك: +'+money(r.cashback)+' د.ع':'')+'\n💰 رصيدك هسه: '+money(r.bal)+' د.ع\n— فراي دي';
-      m.innerHTML+=`<a class="btn" style="background:#1f9d55;color:#fff;display:block;text-align:center;text-decoration:none;margin-top:10px" target="_blank" href="https:${SL}${SL}wa.me${SL}${p}?text=${encodeURIComponent(t)}">📲 بلّغ الممثل بالواتساب</a>`; }
     m.className='msg ok';
     ['eName','ePhone','oAmount'].forEach(i=>$(i).value=''); ['D','M','Y'].forEach(x=>$('eDob'+x).value=''); $('eKnown').textContent=''; $('useBal').checked=false; mgrShow(); $('oCalcBox').classList.add('hidden');
   }catch(e){ m.textContent='تعذّر الاتصال — حاول مرة ثانية'; m.className='msg err'; }
