@@ -207,14 +207,24 @@ async function saveOrg(){
     if(!q.birth){ m.textContent='اختر تاريخ الميلاد (اليوم والشهر والسنة)'; m.className='msg err'; return; } }
   if(!q.amount){ m.textContent='اكتب قيمة الفاتورة'; m.className='msg err'; return; }
   $('oBtn').disabled=true; $('oBtn').textContent='جاري التسجيل...';
+  /* نفتح نافذة الواتساب هسه (بلحظة الضغط) حتى المتصفح ما يمنعها */
+  const waWin = (!P && org.mphone && !isMgrPhone()) ? window.open('', '_blank') : null;
   try{
     const r=await call(q);
+    if(!r.ok && waWin) waWin.close();
     if(!r.ok){ m.textContent=r.msg; m.className='msg err'; return; }
     m.innerHTML=`✓ انسجّل طلب <b>${esc(r.name)}</b>${r.isMgr?' 👑 (الممثل)':''}${r.bday?' 🎂 عيد ميلاده اليوم!':''}<br>${r.used?`انخصم من رصيده: <b>${money(r.used)} د.ع</b><br>`:''}المطلوب من الزبون: <b>${money(r.pay!=null?r.pay:r.after)} د.ع</b> (خصم ${money(r.off)})${r.cashback?`<br>كاش باك ${money(r.cashback)} د.ع لـ ${esc(org.mgr)}`:''}${r.isMgr?`<br>رصيد الممثل هسه: <b>${money(r.bal)} د.ع</b>`:''}`;
     if(r.bal!=null) ORGBAL=r.bal;
+    if(r.ok && org.kind==='org' && !r.isMgr && r.mphone){
+      let p=r.mphone; if(p.charAt(0)==='0') p='964'+p.slice(1);
+      const t='🧾 طلب جديد من موظفي '+org.name+'\n👤 الموظف: '+r.name+'\n💵 قيمة طلبه: '+money(r.amount)+' د.ع (بعد الخصم '+money(r.after)+')'+(r.cashback?'\n🎁 كاش باكك من هالطلب: +'+money(r.cashback)+' د.ع':'')+'\n💰 رصيدك هسه: '+money(r.bal)+' د.ع\n— فراي دي Fry Day';
+      const url='https:'+SL+SL+'wa.me'+SL+p+'?text='+encodeURIComponent(t);
+      if(waWin){ waWin.location.href=url; } else { window.location.href=url; }
+      m.innerHTML+=`<br><a href="${url}" target="_blank" style="font-weight:700">📲 إذا ما انفتح الواتساب اضغط هنا</a>`;
+    } else if(waWin) waWin.close();
     m.className='msg ok';
     ['eName','ePhone','oAmount'].forEach(i=>$(i).value=''); ['D','M','Y'].forEach(x=>$('eDob'+x).value=''); $('eKnown').textContent=''; $('useBal').checked=false; mgrShow(); $('oCalcBox').classList.add('hidden');
-  }catch(e){ m.textContent='تعذّر الاتصال — حاول مرة ثانية'; m.className='msg err'; }
+  }catch(e){ if(waWin) waWin.close(); m.textContent='تعذّر الاتصال — حاول مرة ثانية'; m.className='msg err'; }
   finally{ $('oBtn').disabled=false; $('oBtn').textContent='✓ تسجيل الطلب وتطبيق الخصم'; }
 }
 
