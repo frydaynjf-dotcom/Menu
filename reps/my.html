@@ -141,7 +141,7 @@ async function loadZones(){
     const z=await fetch('..'+SL+'zones.json?v='+Date.now()).then(x=>x.json());
     const L=(z.zones||[]).filter(x=>x.name);
     if(!L.length) return;
-    $('zones').innerHTML=L.map(x=>`<div class="off" style="border-color:#111;border-right:10px solid ${esc(x.color||'#111')}"><div class="h"><b>${esc(String(x.name).trim())}</b><span class="tag t-off">توصيل ${money(x.price)} د.ع</span></div>${x.freeOver?`<div style="margin-top:6px;font-weight:700;color:#11603a">🎉 مجاني إذا الطلب ${money(x.freeOver)} د.ع أو أكثر</div>`:''}${x.areas?`<div class="hint" style="margin-top:6px;color:#333;line-height:1.7">${esc(String(x.areas).split(',').map(a=>a.trim()).filter(Boolean).join(' · '))}</div>`:''}</div>`).join('');
+    $('zones').innerHTML='<table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:15px">'+L.map(x=>`<tr style="border-bottom:1px solid #ddd"><td style="padding:8px 4px"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${esc(x.color||'#111')};margin-left:6px"></span><b>${esc(String(x.name).trim())}</b></td><td style="padding:8px 4px;white-space:nowrap">${money(x.price)} د.ع</td><td style="padding:8px 4px;color:#11603a;font-weight:700;white-space:nowrap">${x.freeOver?'مجاني من '+money(x.freeOver/1000)+' ألف':''}</td></tr>`).join('')+'</table>';
     $('zBox').classList.remove('hidden');
   }catch(e){}
 }
