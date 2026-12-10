@@ -123,19 +123,6 @@ select{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;pa
       <div class="row"><input id="manual" dir="ltr" placeholder="FD- / FO- / FP-" style="text-transform:uppercase"><button class="btn" style="margin:0;flex:.45" onclick="lookup($('manual').value)">فحص</button></div>
     </div>
   </div>
-    <div class="box">
-      <b>🏨 طلب عن طريق فندق</b>
-      <p class="hint" style="margin:6px 0 4px">إذا الطلب إجا من استقبال فندق متفق ويانا، سجّله هنا حتى ينحسب الكاش باك للموظف.</p>
-      <label>الفندق</label>
-      <select id="hHotel"><option value="">جاري التحميل...</option></select>
-      <label>اسم موظف الاستقبال</label>
-      <input id="hRecep" placeholder="الاسم">
-      <label>قيمة الفاتورة (دينار)</label>
-      <input id="hAmount" inputmode="numeric" placeholder="مثال: 60000" oninput="hCalc()">
-      <button class="btn" id="hBtn" onclick="saveHotel()">تسجيل طلب الفندق</button>
-      <div id="hCb" class="cb"></div>
-      <div id="hMsg" class="msg"></div>
-    </div>
 </div>
 
 <script>
@@ -153,7 +140,7 @@ function digits(s){return String(s==null?'':s).split('').filter(ch=>ch>='0'&&ch<
 const SL=String.fromCharCode(47);
 function money(n){return Number(n).toLocaleString('en-US')}
 
-function start(){ show('vMain'); dobSel($('eDob'),'eDob'); if(CODE) lookup(CODE); loadHotels(); }
+function start(){ show('vMain'); dobSel($('eDob'),'eDob'); if(CODE) lookup(CODE); }
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter')lookup($('manual').value)});
 
 /* ---------- باركود المؤسسات والأفراد ---------- */
@@ -222,7 +209,7 @@ async function saveOrg(){
     if(r.bal!=null) ORGBAL=r.bal;
     if(r.ok && org.kind==='org' && !r.isMgr && r.mphone){
       let p=r.mphone; if(p.charAt(0)==='0') p='964'+p.slice(1);
-      const t='🧾 طلب جديد من موظفي '+org.name+'\n👤 الموظف: '+r.name+'\n💵 قيمة طلبه: '+money(r.amount)+' د.ع (بعد الخصم '+money(r.after)+')'+(r.cashback?'\n🎁 كاش باكك من هالطلب: +'+money(r.cashback)+' د.ع':'')+'\n💰 رصيدك هسه: '+money(r.bal)+' د.ع\n— فراي دي Fry Day';
+      const t='*فراي دي Fry Day*\nطلب جديد من موظفي '+org.name+'\n\nالموظف: '+r.name+'\nقيمة الطلب: '+money(r.amount)+' دينار\nبعد الخصم: '+money(r.after)+' دينار'+(r.cashback?'\nكاش باك إلك من هالطلب: '+money(r.cashback)+' دينار':'')+'\n\n*رصيدك الحالي: '+money(r.bal)+' دينار*';
       const url='https:'+SL+SL+'wa.me'+SL+p+'?text='+encodeURIComponent(t);
       if(waWin){ waWin.location.href=url; } else { window.location.href=url; }
       m.innerHTML+=`<br><a href="${url}" target="_blank" style="font-weight:700">📲 إذا ما انفتح الواتساب اضغط هنا</a>`;
