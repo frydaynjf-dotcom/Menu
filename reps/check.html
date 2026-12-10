@@ -96,7 +96,7 @@ select{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;pa
           <div id="eKnown" class="hint" style="margin-top:6px"></div>
           <div id="mgrBox" class="hidden" style="margin-top:10px;background:var(--y);border:3px solid #111;border-radius:14px;padding:12px">
             <b>👑 هذا ممثل المؤسسة</b><div style="margin-top:4px">رصيد الكاش باك مالته: <b id="mgrBal" style="font-size:20px">0</b> د.ع</div>
-            <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:#111;font-weight:700"><input type="checkbox" id="useBal" style="width:22px;height:22px" onchange="oCalc()"> ادفع الطلب من رصيده</label>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:#111;font-weight:700"><input type="checkbox" id="useBal" style="width:22px;height:22px" onchange="oCalc()"> ادفع الطلب من رصيده (بدون خصم)</label>
           </div>
           <label>اسم الموظف</label>
           <input id="eName" placeholder="الاسم الثلاثي">
@@ -193,9 +193,14 @@ function empCheck(){
 }
 function oCalc(){
   const a=Number(digits($('oAmount').value)); if(!a||!org) return $('oCalcBox').classList.add('hidden');
-  const off=Math.round(a*org.discount/100), after=a-off, cb=org.kind==='org'?Math.round(after*org.cb/100):0;
-  const useB=isMgrPhone() && $('useBal').checked, used=useB?Math.min(ORGBAL+cb,after):0;
-  $('oCalcBox').innerHTML=`الخصم: ${money(off)} د.ع<br>${used?`ينخصم من رصيد الممثل: ${money(used)} د.ع<br>`:''}المطلوب من الزبون: <b>${money(after-used)} د.ع</b>${cb?`<br><span style="font-size:14px">كاش باك للممثل (${esc(org.mgr)}): ${money(cb)} د.ع</span>`:''}`;
+  const useB=isMgrPhone() && $('useBal').checked;
+  if(useB){
+    const used=Math.min(ORGBAL,a);
+    $('oCalcBox').innerHTML=`💳 دفع من رصيد الكاش باك (بدون خصم)<br>ينخصم من الرصيد: ${money(used)} د.ع<br>يبقى بالرصيد: ${money(ORGBAL-used)} د.ع<br>المطلوب كاش: <b>${money(a-used)} د.ع</b>`;
+  } else {
+    const off=Math.round(a*org.discount/100), after=a-off, cb=org.kind==='org'?Math.round(after*org.cb/100):0;
+    $('oCalcBox').innerHTML=`الخصم: ${money(off)} د.ع<br>المطلوب من الزبون: <b>${money(after)} د.ع</b>${cb?`<br><span style="font-size:14px">كاش باك للممثل (${esc(org.mgr)}): ${money(cb)} د.ع</span>`:''}`;
+  }
   $('oCalcBox').classList.remove('hidden');
 }
 async function saveOrg(){
