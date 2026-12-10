@@ -161,8 +161,9 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
           <label>تاريخ الميلاد (اليوم / الشهر / السنة)</label>
           <div class="dob" id="oDob"></div>
         </div>
-        <label>نسبة الخصم <span id="oMaxNote"></span></label>
+        <label id="oDiscLbl">نسبة الخصم <span id="oMaxNote"></span></label>
         <div class="chips" id="oChips"></div>
+        <p id="oFixed" class="hint hidden" style="margin-top:10px">🏢 خصم موظفي المؤسسة ثابت <b>10%</b>، وكل طلب من خلال الباركود ينضاف كاش باك لرصيد الممثل.</p>
         <button class="btn" id="orgBtn" onclick="createOrg()">إصدار الباركود</button>
         <div id="orgMsg" class="msg"></div>
       </div>
@@ -331,7 +332,7 @@ function dobSel(el,prefix){
   el.innerHTML=h+'</select>';
 }
 function dobVal(prefix){ const d=$(prefix+'D').value,m=$(prefix+'M').value,y=$(prefix+'Y').value; return d&&m&&y ? d+SL+m+SL+y : ''; }
-function setOKind(k){ okind=k; $('okinds').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); $('oOrgArea').classList.toggle('hidden',k!=='org'); $('oPerArea').classList.toggle('hidden',k!=='person'); }
+function setOKind(k){ okind=k; $('okinds').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); $('oOrgArea').classList.toggle('hidden',k!=='org'); $('oPerArea').classList.toggle('hidden',k!=='person'); const O=k==='org'; $('oDiscLbl').classList.toggle('hidden',O); $('oChips').classList.toggle('hidden',O); $('oFixed').classList.toggle('hidden',!O); }
 function renderOrg(r){
   $('cbPct').textContent=r.orgCb||10;
   const cv=$('oCat').value; $('oCat').innerHTML='<option value="">— اختر —</option>'+(r.types||[]).map(t=>`<option>${esc(t)}</option>`).join(''); $('oCat').value=cv;
@@ -342,19 +343,19 @@ function renderOrg(r){
   const def=r.orgDisc&&r.orgDisc<=rep.maxDiscount?r.orgDisc:0; if(!odisc) odisc=def;
   $('oChips').innerHTML=opts.map(o=>`<button class="chip${o===odisc?' on':''}" data-v="${o}">${o}%</button>`).join('');
   $('oChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{odisc=+c.dataset.v;$('oChips').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));});
-  $('okinds').querySelectorAll('.chip').forEach(c=>c.onclick=()=>setOKind(c.dataset.k));
+  $('okinds').querySelectorAll('.chip').forEach(c=>c.onclick=()=>setOKind(c.dataset.k)); setOKind(okind);
   ORGS=r.orgs||[];
   $('orgList').innerHTML = ORGS.length ? ORGS.map((o,i)=>`<div class="it"><div><b>${esc(o.name)}</b><br><span class="mini"><bdi>${o.code}</bdi> · ${esc(o.cat)} · خصم ${o.discount}%${o.kind==='org'?' · الممثل '+esc(o.mgr):''}</span></div><div style="text-align:left"><span class="tag t-org">${o.orders} طلب</span><br><a href="#" onclick="showOrg(${i});return false">عرض البطاقة</a></div></div>`).join('') : '<p class="hint">ما صدر باركود بعد</p>';
 }
 async function showOrg(i){ card=Object.assign({},ORGS[i]); await drawCard(card); $('orgBox').classList.add('hidden'); $('resultBox').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
 async function createOrg(){
   const P=okind==='person', m=$('orgMsg');
-  const q={action:'createOrg',pin,kind:okind,discount:odisc};
+  const q={action:'createOrg',pin,kind:okind,discount:okind==='org'?10:odisc};
   if(P){ q.name=$('oPName').value.trim(); q.phone=digits($('oPhone').value); q.birth=dobVal('oDob');
     if(!q.name) return msg(m,'اكتب اسم الشخص'); if(q.phone.length!==11) return msg(m,'رقم الهاتف لازم 11 رقم'); if(!q.birth) return msg(m,'اختر تاريخ الميلاد (اليوم والشهر والسنة)'); }
   else { q.name=$('oName').value.trim(); q.cat=$('oCat').value; q.mgr=$('oMgr').value.trim(); q.mphone=digits($('oMPhone').value);
     if(!q.name) return msg(m,'اكتب اسم المؤسسة'); if(!q.cat) return msg(m,'اختر التصنيف'); if(!q.mgr) return msg(m,'اكتب اسم الممثل'); if(q.mphone.length!==11) return msg(m,'رقم هاتف الممثل لازم 11 رقم'); }
-  if(!odisc) return msg(m,'اختر نسبة الخصم');
+  if(P && !odisc) return msg(m,'اختر نسبة الخصم');
   msg(m,''); $('orgBtn').disabled=true; $('orgBtn').textContent='جاري الإصدار...';
   try{
     const r=await call(q);
