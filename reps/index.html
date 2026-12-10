@@ -489,7 +489,7 @@ async function drawCard(c){
     ctx.font='700 28px Tajawal'; ctx.fillText('وفوق 10,000 التوصيل بـ 1,000 د.ع بس',tx,790);
   } else { ctx.fillStyle='#fff'; ctx.font='700 32px Tajawal'; ctx.fillText(SUB?('دفعت '+kfmt(c.paid)+' · رصيدك '+kfmt(c.credit)):PER?'على كل فاتورة · بكل زيارة':'على كل الفاتورة',tx,place?748:700); }
   /* QR */
-  const q=qrcode(0,'L'); q.addData(BASE+'?card='+c.code); q.make();
+  const q=qrcode(0,'L'); q.addData((c.kind==='org'||c.kind==='person'?BASE.replace('check.html','my.html'):BASE)+'?card='+c.code); q.make();
   const n=q.getModuleCount(), qs=250, cell=qs/n, qx=W/2-qs/2, qy=850;
   sticker(qx-28,qy-28,qs+56,qs+56,28,'#fff',10,5);
   ctx.fillStyle=K;
@@ -504,7 +504,12 @@ async function drawCard(c){
   $('preview').src = cv.toDataURL('image/png');
 }
 function fileName(){return 'FryDay-'+card.code+'.png'}
-function shareText(){ return shareBody()+'\n\n🍔 منيو فراي دي:\n'+MENU; }
+function shareText(){
+  let t=shareBody();
+  if((card.kind==='org'||card.kind==='person') && OFFERS.length) t+='\n\n🔥 عروضنا:\n'+OFFERS.map(o=>'• '+o.title+(o.details?' — '+o.details:'')+' ('+offWhen(o)+')').join('\n');
+  if(card.kind==='org'||card.kind==='person') t+='\n\n📲 خصمك والعروض دائماً هنا:\n'+BASE.replace('check.html','my.html')+'?card='+card.code;
+  return t+'\n\n🍔 منيو فراي دي:\n'+MENU;
+}
 function shareBody(){
   if(card.kind==='org') return `أهلاً 🔥\nهذا باركود خصم ${card.discount}% لكل موظفي ${card.name} من فراي دي Fry Day.\nالكود: ${card.code}\nكل موظف يعرض الباركود للكاشير بكل زيارة.\n🛵 التوصيل مجاني إذا الطلب 15,000 د.ع أو أكثر، ومن 10,000 د.ع التوصيل بـ 1,000 د.ع بس.\nنجف - كرامة غدير · 0789 3000 406`;
   if(card.kind==='person') return `أهلاً ${card.name} 🔥\nهذا باركود خصم ${card.discount}% دائم من فراي دي Fry Day.\nالكود: ${card.code}\nاعرضه للكاشير بكل زيارة.\nنجف - كرامة غدير · 0789 3000 406`;
