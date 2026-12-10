@@ -94,6 +94,10 @@ select{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;pa
           <label>رقم الهاتف</label>
           <input id="ePhone" inputmode="tel" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right" oninput="empCheck()">
           <div id="eKnown" class="hint" style="margin-top:6px"></div>
+          <div id="mgrBox" class="hidden" style="margin-top:10px;background:var(--y);border:3px solid #111;border-radius:14px;padding:12px">
+            <b>👑 هذا ممثل المؤسسة</b><div style="margin-top:4px">رصيد الكاش باك مالته: <b id="mgrBal" style="font-size:20px">0</b> د.ع</div>
+            <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:#111;font-weight:700"><input type="checkbox" id="useBal" style="width:22px;height:22px" onchange="oCalc()"> ادفع الطلب من رصيده</label>
+          </div>
           <label>اسم الموظف</label>
           <input id="eName" placeholder="الاسم الثلاثي">
           <label>تاريخ الميلاد (اليوم / الشهر / السنة)</label>
@@ -153,7 +157,7 @@ function start(){ show('vMain'); dobSel($('eDob'),'eDob'); if(CODE) lookup(CODE)
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter')lookup($('manual').value)});
 
 /* ---------- باركود المؤسسات والأفراد ---------- */
-let org=null, empT=null;
+let org=null, empT=null, ORGBAL=0;
 function dobSel(el,prefix){
   const y=new Date().getFullYear(); let h=`<select id="${prefix}D"><option value="">اليوم</option>`;
   for(let i=1;i<=31;i++) h+=`<option>${i}</option>`;
@@ -179,7 +183,10 @@ function renderOrg(o,info){
   $('empArea').classList.toggle('hidden',P);
   $('orgBox').classList.toggle('hidden',!o.active);
 }
+function isMgrPhone(){ return org && org.kind==='org' && org.mphone && digits($('ePhone').value)===org.mphone; }
+function mgrShow(){ const M=isMgrPhone(); $('mgrBox').classList.toggle('hidden',!M); if(M){ $('mgrBal').textContent=money(ORGBAL); $('useBal').disabled=ORGBAL<=0; } else $('useBal').checked=false; oCalc(); }
 function empCheck(){
+  mgrShow();
   clearTimeout(empT); $('eKnown').textContent='';
   const ph=digits($('ePhone').value); if(ph.length!==11) return;
   empT=setTimeout(async()=>{ try{ const r=await call({action:'emp',phone:ph}); if(r.found && digits($('ePhone').value)===ph){ if(!$('eName').value.trim()) $('eName').value=r.name; if(!dobVal('eDob')) dobSet('eDob',r.birth); $('eKnown').textContent='✓ زبون سابق — انملت بياناته، تأكد منها'; } }catch(e){} },300);
@@ -187,13 +194,14 @@ function empCheck(){
 function oCalc(){
   const a=Number(digits($('oAmount').value)); if(!a||!org) return $('oCalcBox').classList.add('hidden');
   const off=Math.round(a*org.discount/100), after=a-off, cb=org.kind==='org'?Math.round(after*org.cb/100):0;
-  $('oCalcBox').innerHTML=`الخصم: ${money(off)} د.ع<br>المطلوب من الزبون: <b>${money(after)} د.ع</b>${cb?`<br><span style="font-size:14px">كاش باك للممثل (${esc(org.mgr)}): ${money(cb)} د.ع</span>`:''}`;
+  const useB=isMgrPhone() && $('useBal').checked, used=useB?Math.min(ORGBAL+cb,after):0;
+  $('oCalcBox').innerHTML=`الخصم: ${money(off)} د.ع<br>${used?`ينخصم من رصيد الممثل: ${money(used)} د.ع<br>`:''}المطلوب من الزبون: <b>${money(after-used)} د.ع</b>${cb?`<br><span style="font-size:14px">كاش باك للممثل (${esc(org.mgr)}): ${money(cb)} د.ع</span>`:''}`;
   $('oCalcBox').classList.remove('hidden');
 }
 async function saveOrg(){
   if(!org) return; const m=$('oMsg'), P=org.kind==='person';
   const q={action:'orgOrder',code:org.code,amount:digits($('oAmount').value),cashier:cName};
-  if(!P){ q.name=$('eName').value.trim(); q.phone=digits($('ePhone').value); q.birth=dobVal('eDob');
+  if(!P){ q.name=$('eName').value.trim(); q.phone=digits($('ePhone').value); q.birth=dobVal('eDob'); if(isMgrPhone() && $('useBal').checked) q.useBal='1';
     if(q.phone.length!==11){ m.textContent='رقم الهاتف لازم 11 رقم'; m.className='msg err'; return; }
     if(!q.name){ m.textContent='اكتب اسم الموظف'; m.className='msg err'; return; }
     if(!q.birth){ m.textContent='اختر تاريخ الميلاد (اليوم والشهر والسنة)'; m.className='msg err'; return; } }
@@ -202,9 +210,10 @@ async function saveOrg(){
   try{
     const r=await call(q);
     if(!r.ok){ m.textContent=r.msg; m.className='msg err'; return; }
-    m.innerHTML=`✓ انسجّل طلب <b>${esc(r.name)}</b>${r.bday?' 🎂 عيد ميلاده اليوم!':''}<br>المطلوب من الزبون: <b>${money(r.after)} د.ع</b> (خصم ${money(r.off)})${r.cashback?`<br>كاش باك ${money(r.cashback)} د.ع لـ ${esc(org.mgr)}`:''}`;
+    m.innerHTML=`✓ انسجّل طلب <b>${esc(r.name)}</b>${r.isMgr?' 👑 (الممثل)':''}${r.bday?' 🎂 عيد ميلاده اليوم!':''}<br>${r.used?`انخصم من رصيده: <b>${money(r.used)} د.ع</b><br>`:''}المطلوب من الزبون: <b>${money(r.pay!=null?r.pay:r.after)} د.ع</b> (خصم ${money(r.off)})${r.cashback?`<br>كاش باك ${money(r.cashback)} د.ع لـ ${esc(org.mgr)}`:''}${r.isMgr?`<br>رصيد الممثل هسه: <b>${money(r.bal)} د.ع</b>`:''}`;
+    if(r.bal!=null) ORGBAL=r.bal;
     m.className='msg ok';
-    ['eName','ePhone','oAmount'].forEach(i=>$(i).value=''); ['D','M','Y'].forEach(x=>$('eDob'+x).value=''); $('eKnown').textContent=''; $('oCalcBox').classList.add('hidden');
+    ['eName','ePhone','oAmount'].forEach(i=>$(i).value=''); ['D','M','Y'].forEach(x=>$('eDob'+x).value=''); $('eKnown').textContent=''; $('useBal').checked=false; mgrShow(); $('oCalcBox').classList.add('hidden');
   }catch(e){ m.textContent='تعذّر الاتصال — حاول مرة ثانية'; m.className='msg err'; }
   finally{ $('oBtn').disabled=false; $('oBtn').textContent='✓ تسجيل الطلب وتطبيق الخصم'; }
 }
@@ -250,7 +259,7 @@ async function lookup(code){
     const r=await call({action:'check',pin:cPin,code});
     if(!r.ok){ throw 0; }
     if(!r.found){ $('res').innerHTML='<h2>✗ بطاقة غير موجودة</h2><p>'+esc(code)+'</p>'; return; }
-    if(r.org){ org=r.org; renderOrg(org,r); return; }
+    if(r.org){ org=r.org; ORGBAL=r.bal||0; renderOrg(org,r); mgrShow(); return; }
     cur=r.card; HIST=r.history||[]; render(cur);
   }catch(e){ $('res').innerHTML='<h2>تعذّر الاتصال</h2><p>تأكد من الإنترنت وحاول مرة ثانية</p>'; }
   finally{ busy=false; }
