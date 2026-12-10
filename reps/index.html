@@ -124,6 +124,16 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
       <button class="tab on" id="tabCard" onclick="tab('card')">🎟️ بطاقة خصم</button>
       <button class="tab" id="tabOrg" onclick="tab('org')">🏢 باركود</button>
       <button class="tab" id="tabVisit" onclick="tab('visit')">📍 زيارة</button>
+      <button class="tab" id="tabOff" onclick="tab('off')">🔥 العروض</button>
+    </div>
+
+    <div id="paneOff" class="hidden">
+      <div class="box">
+        <b>🔥 عروض فراي دي</b>
+        <p class="hint" style="margin-top:6px">اقرأها للزبون أو المسؤول، أو ابعثها له بالواتساب.</p>
+        <div id="offList" style="margin-top:10px"><p class="hint">جاري التحميل...</p></div>
+        <button class="btn wa" onclick="shareOffers()">📤 إرسال كل العروض بالواتساب</button>
+      </div>
     </div>
 
     <div class="box hidden" id="resultBox">
@@ -290,7 +300,7 @@ function renderMain(r){
   $('pkgs').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{pkg=PKGS[+c.dataset.i];$('pkgs').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));});
   $('kinds').querySelectorAll('.chip').forEach(c=>c.onclick=()=>setKind(c.dataset.k));
   setKind(kind);
-  renderGoals(r);
+  renderGoals(r); renderOffers(r.offers);
   renderOrg(r);
   $('recent').innerHTML = r.recent.length ? r.recent.map(c=>`<div class="it"><div><b>${esc(c.name)}</b><br><small style="color:var(--grey)">${c.code} · ${c.kind==='sub'?'💳 '+esc(c.pkg)+' · باقي '+kfmt(c.remaining):c.discount+'%'} · ${c.issued.slice(0,10)}</small></div><span class="tag t-${c.status}">${ST[c.status]}</span></div>`).join('') : '<p class="hint">لا توجد بطاقات بعد</p>';
 }
@@ -318,9 +328,22 @@ function renderGoals(r){
 }
 function kfmt(n){ n=Number(n)||0; return n>=1000 ? (n/1000).toLocaleString('en-US')+' ألف' : n.toLocaleString('en-US'); }
 function setKind(k){ kind=k; $('kinds').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); $('discArea').classList.toggle('hidden',k!=='disc'); $('subArea').classList.toggle('hidden',k!=='sub'); }
+/* ---------- العروض ---------- */
+let OFFERS=[];
+function t12(h){ if(!h) return ''; const a=h.split(':'); let H=+a[0]; const M=a[1]||'00'; const pm=H>=12; let hh=H%12; if(!hh) hh=12; const per = H<12?'الصبح':H<15?'الظهر':H<=18?'العصر':'بالليل'; return hh+(M!=='00'?':'+M:'')+' '+per; }
+function offWhen(o){ const p=[]; if(o.from&&o.to) p.push('من '+t12(o.from)+' إلى '+t12(o.to)); else p.push('طول اليوم'); p.push(o.days?('أيام: '+o.days):'كل أيام الأسبوع'); return p.join(' · '); }
+function renderOffers(list){
+  OFFERS=list||[];
+  $('offList').innerHTML = OFFERS.length ? OFFERS.map(o=>`<div style="border:3px solid #111;border-radius:16px;padding:14px;margin-bottom:12px;background:${o.now?'var(--y)':'#fff'};box-shadow:4px 4px 0 #111">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:20px">${esc(o.title)}</b><span class="tag ${o.now?'t-active':'t-pending'}" style="white-space:nowrap">${o.now?'✓ متاح الآن':'⏰ مو هسه'}</span></div>
+    ${o.details?`<div style="font-size:16px;margin-top:6px;line-height:1.6">${esc(o.details)}</div>`:''}
+    <div class="mini" style="margin-top:8px;color:#333">🕒 ${esc(offWhen(o))}</div></div>`).join('') : '<p class="hint">ماكو عروض حالياً</p>';
+}
+function offersText(){ return '🔥 عروض فراي دي Fry Day 🔥\n\n'+OFFERS.map(o=>'• '+o.title+(o.details?'\n  '+o.details:'')+'\n  🕒 '+offWhen(o)).join('\n\n')+'\n\n📍 نجف - كرامة غدير · 0789 3000 406\n🍽️ المنيو: https:'+SL+SL+'frydaynjf-dotcom.github.io'+SL+'Menu'+SL; }
+function shareOffers(){ if(!OFFERS.length) return; window.open('https:'+SL+SL+'wa.me'+SL+'?text='+encodeURIComponent(offersText()),'_blank'); }
 function tab(t){
   curTab=t; $('resultBox').classList.add('hidden');
-  [['card','paneCard','tabCard'],['org','paneOrg','tabOrg'],['visit','paneVisit','tabVisit']].forEach(([k,p,b])=>{ $(p).classList.toggle('hidden',t!==k); $(b).classList.toggle('on',t===k); });
+  [['card','paneCard','tabCard'],['org','paneOrg','tabOrg'],['visit','paneVisit','tabVisit'],['off','paneOff','tabOff']].forEach(([k,p,b])=>{ $(p).classList.toggle('hidden',t!==k); $(b).classList.toggle('on',t===k); });
 }
 /* ---------- باركود المؤسسات والأفراد ---------- */
 function dobSel(el,prefix){

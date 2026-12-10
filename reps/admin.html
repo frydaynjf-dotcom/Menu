@@ -129,6 +129,24 @@ a{color:var(--g)}
 
     <div class="grid" id="tiles"></div>
 
+    <h3>🔥 العروض (تطلع بصفحة المندوب)</h3>
+    <div class="box">
+      <div id="offTbl"></div>
+      <div style="border-top:2px dashed #111;margin-top:12px;padding-top:12px">
+        <b id="offFormTitle">➕ عرض جديد</b>
+        <input type="hidden" id="ofRow">
+        <label>عنوان العرض</label><input id="ofTitle" placeholder="مثال: بيتزا 1+1 🍕">
+        <label>التفاصيل</label><input id="ofDetails" placeholder="مثال: اطلب أي بيتزا وخذ الثانية مجاناً">
+        <div class="mrow" style="margin-top:6px"><div style="flex:1"><label>من ساعة</label><input id="ofFrom" type="time"></div><div style="flex:1"><label>إلى ساعة</label><input id="ofTo" type="time"></div></div>
+        <p class="hint">خلّي الوقتين فارغين إذا العرض طول اليوم.</p>
+        <label>الأيام (إذا ما اخترت شي = كل الأيام)</label>
+        <div class="flt" id="ofDays"></div>
+        <div class="mrow"><div style="flex:1"><label>الحالة</label><select id="ofActive" style="width:100%;padding:12px;border:2px solid #111;border-radius:12px;font:500 16px Tajawal"><option>نعم</option><option value="لا">موقوف</option></select></div><div style="flex:1"><label>الترتيب</label><input id="ofOrder" inputmode="numeric" placeholder="1"></div></div>
+        <div class="mrow"><button class="btn" id="ofBtn" onclick="saveOffer()">حفظ العرض</button><button class="btn sec" onclick="offForm()" style="flex:.5">جديد</button></div>
+        <div id="ofMsg" class="msg"></div>
+      </div>
+    </div>
+
     <h3>👥 المندوبين</h3>
     <div id="reps"></div>
 
@@ -191,6 +209,7 @@ async function load(fromLogin){
   }catch(e){ show('vLogin'); m.textContent='تعذّر الاتصال'; m.className='msg err'; }
 }
 function render(){
+  renderOffers();
   const T=D.targets, R=D.reps;
   const sum=k=>R.reduce((a,x)=>a+(x[k]||0),0);
   const vis=sum('visits'), act=sum('active');
@@ -225,6 +244,39 @@ function renderInst(){
   $('iflt').innerHTML=[['all','الكل'],['pending','بالانتظار'],['active','متفعّلة'],['failed','ما تفعّلت']].map(([k,t])=>`<button class="${iF===k?'on':''}" onclick="iF='${k}';renderInst()">${t} (${cnt(k)})</button>`).join('');
   const rows=L.filter(x=>iF==='all'||x.status===iF);
   $('itbl').innerHTML = rows.length ? '<tr><th>المؤسسة</th><th>النوع</th><th>المندوب</th><th>أول زيارة</th><th>الزيارات</th><th>الحالة</th><th>الموقع</th></tr>'+rows.map(i=>`<tr><td><b>${esc(i.name)}</b></td><td>${esc(i.type)}</td><td>${esc(i.rep)}</td><td>${i.first}</td><td>${i.visits}</td><td><span class="tag t-${i.status}">${IST[i.status]}${i.status==='pending'?' · باقي '+i.daysLeft+' يوم':''}${i.activatedAt?' · '+i.activatedAt:''}</span></td><td>${i.link?`<a href="${esc(i.link)}" target="_blank">📍</a>`:''}</td></tr>`).join('') : '<tr><td class="hint">لا يوجد</td></tr>';
+}
+/* ---------- العروض ---------- */
+const DAYS=['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+let OFFS=[];
+function renderOffers(){
+  OFFS=D.offers||[];
+  $('offTbl').innerHTML = OFFS.length ? '<div class="scroll"><table class="tbl"><tr><th>العرض</th><th>الوقت</th><th>الأيام</th><th>الحالة</th><th></th></tr>'+OFFS.map((o,i)=>`<tr><td><b>${esc(o.title)}</b><br><span class="hint">${esc(o.details)}</span></td><td>${o.from&&o.to?o.from+' – '+o.to:'طول اليوم'}</td><td>${esc(o.days||'كل الأيام')}</td><td>${o.active?(o.now?'<span class="tag t-active">✓ شغّال هسه</span>':'<span class="tag t-pending">فعّال</span>'):'<span class="tag t-paid">موقوف</span>'}</td><td style="white-space:nowrap"><button class="btn sec sm" onclick="offForm(${i})">تعديل</button> <button class="btn sec sm" onclick="delOffer(${i},this)">حذف</button></td></tr>`).join('')+'</table></div>' : '<p class="hint">ماكو عروض</p>';
+  if(!$('ofDays').innerHTML) $('ofDays').innerHTML=DAYS.map(d=>`<button type="button" data-d="${d}" onclick="this.classList.toggle('on')">${d}</button>`).join('');
+}
+function offForm(i){
+  const o=i==null?null:OFFS[i];
+  $('offFormTitle').textContent=o?'✏️ تعديل: '+o.title:'➕ عرض جديد';
+  $('ofRow').value=o?o.row:''; $('ofTitle').value=o?o.title:''; $('ofDetails').value=o?o.details:'';
+  $('ofFrom').value=o?o.from:''; $('ofTo').value=o?o.to:''; $('ofActive').value=o&&!o.active?'لا':'نعم'; $('ofOrder').value=o?(o.order===99?'':o.order):'';
+  const ds=o&&o.days?o.days:''; $('ofDays').querySelectorAll('button').forEach(b=>b.classList.toggle('on',ds.includes(b.dataset.d)));
+  $('ofMsg').className='msg'; if(o) $('ofTitle').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function saveOffer(){
+  const m=$('ofMsg');
+  const days=[...$('ofDays').querySelectorAll('button.on')].map(b=>b.dataset.d).join('، ');
+  const q={action:'saveOffer',pw,row:$('ofRow').value,title:$('ofTitle').value.trim(),details:$('ofDetails').value.trim(),from:$('ofFrom').value,to:$('ofTo').value,days,active:$('ofActive').value,order:$('ofOrder').value};
+  if(!q.title){ m.textContent='اكتب عنوان العرض'; m.className='msg err'; return; }
+  $('ofBtn').disabled=true;
+  try{ const r=await call(q); if(!r.ok){ m.textContent=r.msg; m.className='msg err'; return; } D.offers=r.offers; renderOffers(); offForm(); m.textContent='✓ انحفظ — يطلع للمندوبين بعد ما يحدّثون الصفحة'; m.className='msg ok'; }
+  catch(e){ m.textContent='تعذّر الاتصال'; m.className='msg err'; }
+  finally{ $('ofBtn').disabled=false; }
+}
+async function delOffer(i,btn){
+  const o=OFFS[i]; if(!o) return;
+  if(!confirm('تحذف عرض "'+o.title+'"؟')) return;
+  btn.disabled=true;
+  try{ const r=await call({action:'delOffer',pw,row:o.row}); if(r.ok){ D.offers=r.offers; renderOffers(); } else alert(r.msg); }
+  catch(e){ alert('تعذّر الاتصال'); btn.disabled=false; }
 }
 async function paid(row,btn){
   btn.disabled=true;
