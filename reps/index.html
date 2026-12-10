@@ -485,8 +485,8 @@ async function drawCard(c){
   shadowText(c.name,tx,622,'#fff',5);
   if(place){ctx.font='700 36px Tajawal'; let pf=36; while(ctx.measureText(place).width>470&&pf>24){pf-=2;ctx.font=`700 ${pf}px Tajawal`;} ctx.fillStyle=Y; ctx.fillText(place,tx,694);}
   if(ORG){
-    ctx.fillStyle='#fff'; ctx.font='800 30px Tajawal'; ctx.fillText('🛵 توصيل مجاني فوق 15,000 د.ع',tx,746);
-    ctx.font='700 28px Tajawal'; ctx.fillText('وفوق 10,000 التوصيل بـ 1,000 د.ع بس',tx,790);
+    ctx.fillStyle='#fff'; ctx.font='800 30px Tajawal'; ctx.fillText('🛵 التوصيل حسب منطقتك',tx,746);
+    ctx.font='700 28px Tajawal'; ctx.fillText('امسح الباركود وشوف سعر منطقتك',tx,790);
   } else { ctx.fillStyle='#fff'; ctx.font='700 32px Tajawal'; ctx.fillText(SUB?('دفعت '+kfmt(c.paid)+' · رصيدك '+kfmt(c.credit)):PER?'على كل فاتورة · بكل زيارة':'على كل الفاتورة',tx,place?748:700); }
   /* QR */
   const q=qrcode(0,'L'); q.addData((c.kind==='org'||c.kind==='person'?BASE.replace('check.html','my.html'):BASE)+'?card='+c.code); q.make();
@@ -511,7 +511,7 @@ function shareText(){
   return t+'\n\n🍔 منيو فراي دي:\n'+MENU;
 }
 function shareBody(){
-  if(card.kind==='org') return `أهلاً 🔥\nهذا باركود خصم ${card.discount}% لكل موظفي ${card.name} من فراي دي Fry Day.\nالكود: ${card.code}\nكل موظف يعرض الباركود للكاشير بكل زيارة.\n🛵 التوصيل مجاني إذا الطلب 15,000 د.ع أو أكثر، ومن 10,000 د.ع التوصيل بـ 1,000 د.ع بس.\nنجف - كرامة غدير · 0789 3000 406`;
+  if(card.kind==='org') return `أهلاً 🔥\nهذا باركود خصم ${card.discount}% لكل موظفي ${card.name} من فراي دي Fry Day.\nالكود: ${card.code}\nكل موظف يعرض الباركود للكاشير بكل زيارة.\n🛵 التوصيل حسب المنطقة — الأسعار والتوصيل المجاني بالرابط تحت.\nنجف - كرامة غدير · 0789 3000 406`;
   if(card.kind==='person') return `أهلاً ${card.name} 🔥\nهذا باركود خصم ${card.discount}% دائم من فراي دي Fry Day.\nالكود: ${card.code}\nاعرضه للكاشير بكل زيارة.\nنجف - كرامة غدير · 0789 3000 406`;
   if(card.kind==='sub') return `أهلاً ${card.name} 🔥\nهذا اشتراكك بكافيه فراي دي Fry Day.\nدفعت ${kfmt(card.paid)} — رصيدك ${kfmt(card.credit)} دينار.\nالكود: ${card.code}\nصالح لغاية ${card.expiry}\nنجف - كرامة غدير · 0789 3000 406`;
   return `أهلاً ${card.name} 🔥

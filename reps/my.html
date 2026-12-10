@@ -105,6 +105,10 @@ a.btn{display:block;text-align:center;text-decoration:none}
     <b style="font-size:20px">🔥 العروض الحالية</b>
     <div id="offs"><p class="hint">جاري التحميل...</p></div>
   </div>
+  <div class="box hidden" id="zBox">
+    <b style="font-size:20px">🛵 التوصيل حسب منطقتك</b>
+    <div id="zones"></div>
+  </div>
   <a class="btn" id="menuBtn" href="#">🍔 شوف المنيو واطلب</a>
   <div class="box" style="margin-top:14px;text-align:center;line-height:1.9">📍 نجف - كرامة غدير<br>📞 <a href="tel:07893000406" dir="ltr" style="color:#111;font-weight:800">0789 3000 406</a></div>
   <a class="cash" id="cashLink" href="#">🔐 للكاشير</a>
@@ -125,13 +129,23 @@ async function load(){
     if(r.found){
       $('me').innerHTML=`<div class="disc"><div class="circle"><small>خصم</small><b dir="ltr">${r.discount}%</b></div><div class="who"><div class="t">${r.kind==='org'?'خصم خاص لكل موظفي':'خصم دائم لـ'}</div><div class="n">${esc(r.name)}</div>${r.cat?`<div class="c">${esc(r.cat)}</div>`:''}</div></div>
         ${r.active?'':'<div class="note" style="background:#b3410b;color:#fff">هذا الباركود موقوف حالياً — راجع فراي دي</div>'}
-        <div class="note">اعرض هذا الباركود للكاشير بكل طلب وخذ خصمك${r.kind==='org'?'<br>🛵 توصيل مجاني فوق 15,000 د.ع · وفوق 10,000 التوصيل بـ 1,000 بس':''}</div>`;
+        <div class="note">اعرض هذا الباركود للكاشير بكل طلب وخذ خصمك</div>`;
     } else $('me').innerHTML='<p style="text-align:center;font-weight:700">أهلاً بيك بفراي دي 🔥</p>';
     const L=r.offers||[];
     $('offs').innerHTML=L.length?L.map(o=>`<div class="off ${o.now?'now':''}"><div class="h"><b>${esc(o.title)}</b><span class="tag ${o.now?'t-on':'t-off'}">${o.now?'✓ شغّال هسه':'⏰ '+esc(o.from&&o.to?t12(o.from):'')}</span></div>${o.details?`<div style="margin-top:6px;font-size:16px">${esc(o.details)}</div>`:''}<div class="hint" style="margin-top:6px;color:#333">🕒 ${esc(when(o))}</div></div>`).join(''):'<p class="hint">ماكو عروض هسه — تابعنا 🔥</p>';
   }catch(e){ $('me').innerHTML='<p class="hint">تعذّر الاتصال — حدّث الصفحة</p>'; $('offs').innerHTML=''; }
 }
-load();
+function money(n){ return Number(n||0).toLocaleString('en-US'); }
+async function loadZones(){
+  try{
+    const z=await fetch('..'+SL+'zones.json?v='+Date.now()).then(x=>x.json());
+    const L=(z.zones||[]).filter(x=>x.name);
+    if(!L.length) return;
+    $('zones').innerHTML=L.map(x=>`<div class="off" style="border-color:#111;border-right:10px solid ${esc(x.color||'#111')}"><div class="h"><b>${esc(String(x.name).trim())}</b><span class="tag t-off">توصيل ${money(x.price)} د.ع</span></div>${x.freeOver?`<div style="margin-top:6px;font-weight:700;color:#11603a">🎉 مجاني إذا الطلب ${money(x.freeOver)} د.ع أو أكثر</div>`:''}${x.areas?`<div class="hint" style="margin-top:6px;color:#333;line-height:1.7">${esc(String(x.areas).split(',').map(a=>a.trim()).filter(Boolean).join(' · '))}</div>`:''}</div>`).join('');
+    $('zBox').classList.remove('hidden');
+  }catch(e){}
+}
+load(); loadZones();
 </script>
 </body>
 </html>
