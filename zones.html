@@ -18,6 +18,7 @@ header{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px 16
 header img{height:40px;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:3px 8px;box-shadow:3px 3px 0 var(--ink)}
 header h1{font:400 28px/1 Lalezar,sans-serif;color:var(--yellow);margin:0;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;text-shadow:3px 3px 0 var(--ink)}
 header .sp{flex:1}
+.leaflet-container{direction:ltr}.leaflet-tooltip,.leaflet-control-attribution{direction:rtl}
 #map{grid-column:1;grid-row:2;height:100%;background:#dfe7ee}
 aside{grid-column:2;grid-row:2;overflow-y:auto;background:#f4f8fc;border-inline-start:3px solid var(--ink);padding:14px;display:grid;gap:12px;align-content:start}
 .btn{font:inherit;font-weight:800;border:2.5px solid var(--ink);border-radius:14px;padding:8px 14px;min-height:44px;background:#fff;color:var(--ink);box-shadow:3px 3px 0 var(--ink);cursor:pointer}
@@ -39,6 +40,15 @@ aside{grid-column:2;grid-row:2;overflow-y:auto;background:#f4f8fc;border-inline-
   <span class="sp"></span>
   <span id="saved" class="muted" style="color:#fff"></span>
 </header>
+<div id="lock" style="position:fixed;inset:0;z-index:5000;background:var(--blue);display:grid;place-items:center;padding:20px">
+  <form id="lockForm" class="card" style="width:min(360px,100%);display:grid;gap:10px;text-align:center">
+    <h2>🔒 تعديل زونات التوصيل</h2>
+    <p class="muted">هالصفحة لصاحب المطعم بس. الكاشير يستخدم صفحة <a href="delivery.html">أسعار التوصيل</a>.</p>
+    <input id="lockPw" type="password" inputmode="numeric" autocomplete="off" placeholder="الرمز" style="font:inherit;font-size:20px;text-align:center;border:2.5px solid var(--ink);border-radius:12px;padding:8px;min-height:48px">
+    <button class="btn y" type="submit">دخول</button>
+    <p class="muted" id="lockMsg" style="color:#dc2626;font-weight:800" aria-live="polite"></p>
+  </form>
+</div>
 <div id="map"></div>
 
 <style>
@@ -82,7 +92,7 @@ textarea.out{width:100%;min-height:90px;font:12px/1.4 ui-monospace,monospace;dir
     <p class="muted">١. اضغط «+ زون جديد» وبعدين اضغط على الخريطة نقطة نقطة حول المنطقة، وبالأخير «خلص الرسم».<br>
     ٢. اكتب اسم الزون وسعر التوصيل. حط السعر 0 إذا التوصيل مجاني بهالزون.<br>
     ٣. تكدر تسحب نقاط أي زون حتى تعدله، والنقاط البرتقالية الصغيرة تضيف نقطة جديدة.<br>
-    الزونات اللي بالمنيو حالياً تنفتح هنا لحالها. أي تعديل ينحفظ بهالجهاز، ولما تخلص اضغط «انسخ الزونات» ودزها لـ Claude حتى يحدّث المنيو.</p>
+    الزونات اللي بالمنيو حالياً تنفتح هنا لحالها. تعديلك ما يوصل للمنيو إلا لما تضغط «انسخ الزونات» وتدزها لـ Claude.</p>
   </div>
   <div class="row">
     <button class="btn y" id="addZone" type="button">+ زون جديد</button>
@@ -124,7 +134,7 @@ textarea.out{width:100%;min-height:90px;font:12px/1.4 ui-monospace,monospace;dir
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-{
+function startEditor(){
 const REST = [32.0137625, 44.344671875]; // فراي دي، شارع غدير كرامة (287V+GV3)
 const KEY = 'fryday_zones_v1';
 const COLORS = ['#22c55e','#0ea5e9','#f59e0b','#ef4444','#a855f7','#ec4899','#14b8a6','#84cc16','#f97316','#6366f1'];
@@ -134,7 +144,7 @@ const fmt = n => (+n || 0).toLocaleString('en-US');
 const toast = t => { const m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => m.style.display = 'none', 2200); };
 
 let state = { zones: [], outside: 'call' };
-try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.zones)) state = Object.assign(state, s); } catch (e) {}
+let draft = null; try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Array.isArray(s.zones)) draft = s; } catch (e) {}
 let sel = null, drawing = null;
 
 const map = L.map('map', { zoomControl: true, attributionControl: true }).setView(REST, 13);
@@ -316,13 +326,30 @@ $('load').onclick = () => {
 };
 
 renderList(); drawZones();
-if (state.zones.length) $('fitAll').click();
-else fetch('zones.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(d => {
-  if (!d || !Array.isArray(d.zones) || state.zones.length) return;
-  state.zones = d.zones; state.outside = d.outside || 'call'; $('outside').value = state.outside;
-  renderList(); drawZones(); $('fitAll').click(); toast('هذني الزونات المستخدمة بالمنيو حالياً');
-}).catch(() => {});
+function useState(d){ state = { zones: d.zones || [], outside: d.outside || 'call' }; $('outside').value = state.outside; sel = null; renderList(); drawZones(); $('fitAll').click(); }
+fetch('zones.json?v=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(d => {
+  if (d && Array.isArray(d.zones)) useState(d); else if (draft) useState(draft);
+  if (d && draft && JSON.stringify(draft.zones) !== JSON.stringify(d.zones)){
+    const b = document.createElement('div'); b.className = 'card'; b.style.borderColor = '#ff6b3d';
+    b.innerHTML = '<h2>عندك تعديلات ما انرفعت</h2><p class="muted">هسه تشوف الزونات المستخدمة بالمنيو. عندك تعديلات قديمة محفوظة بهالجهاز بس.</p><div class="row" style="margin-top:8px"><button class="btn sm y" type="button" id="dOpen">افتح تعديلاتي</button><button class="btn sm" type="button" id="dDel">احذفها</button></div>';
+    $('zones').before(b);
+    b.querySelector('#dOpen').onclick = () => { useState(draft); b.remove(); toast('هذني تعديلاتك، إذا خلصت انسخها ودزها'); };
+    b.querySelector('#dDel').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} b.remove(); };
+  }
+}).catch(() => { if (draft) useState(draft); });
 }
+/* قفل صفحة التعديل: الرمز محفوظ كبصمة (SHA-256) مو كنص */
+const LOCK_HASH = '981407eb029dde5df758689767c4d6da5915b1ae437a58e610f886b3f71c502d';
+async function sha(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+function unlockOk(){ document.getElementById('lock').remove(); startEditor(); }
+let unlocked = false; try { unlocked = sessionStorage.getItem('fd_zones_ok') === LOCK_HASH; } catch (e) {}
+if (unlocked) unlockOk();
+else document.getElementById('lockForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const v = document.getElementById('lockPw').value.trim();
+  if (await sha(v) === LOCK_HASH){ try { sessionStorage.setItem('fd_zones_ok', LOCK_HASH); } catch (e) {} unlockOk(); }
+  else { const m = document.getElementById('lockMsg'); m.textContent = 'الرمز غلط'; document.getElementById('lockPw').value = ''; }
+});
 </script>
 </body>
 </html>
