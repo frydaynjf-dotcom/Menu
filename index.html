@@ -435,6 +435,25 @@ header{position:relative}
 /* موقع التوصيل والزونات */
 .locbox{display:grid;gap:8px;border:2.5px solid #141414;border-radius:18px;padding:10px 12px;background:var(--card)}
 .locbox[hidden]{display:none}
+.promo{display:grid;gap:6px;border:2.5px dashed #141414;border-radius:16px;padding:10px 12px;margin:10px 0 4px;background:var(--card)}
+.promo .pt{font-weight:800}
+.promo{grid-template-columns:minmax(0,1fr)}
+.promo>*{min-width:0}
+.promo .prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.promo .prow>*{min-width:0}
+.promo input{width:100%}
+.promo .pmsg{overflow-wrap:anywhere}
+.promo .px{justify-self:start}
+.promo input{font:inherit;font-size:16px;font-weight:800;letter-spacing:1px;text-transform:uppercase;border:2px solid #141414;border-radius:12px;padding:8px 10px;min-height:44px;direction:ltr;text-align:left;background:#fff;color:#141414}
+.promo button{font:inherit;font-weight:800;border:2.5px solid #141414;border-radius:12px;padding:6px 14px;min-height:44px;background:var(--yellow);color:#141414;box-shadow:3px 3px 0 #141414;cursor:pointer}
+.promo button:disabled{opacity:.6}
+.promo .pmsg{font-weight:800;font-size:.92rem;border-radius:10px;padding:6px 10px}
+.promo .pmsg:empty{display:none}
+.promo .pmsg.ok{background:color-mix(in srgb,#22c55e 18%,var(--card))}
+.promo .pmsg.bad{background:color-mix(in srgb,#e8442e 14%,var(--card))}
+.promo .pmsg.info{background:color-mix(in srgb,var(--blue) 12%,var(--card))}
+.promo .px{font:inherit;font-size:.85rem;background:none;border:0;box-shadow:none;text-decoration:underline;padding:0;min-height:0;color:var(--muted)}
+.crow.disc{color:#15803d}
 .locbox .lt{font-weight:800;color:var(--ink);font-size:1rem}
 .locbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .locbtns button{font:inherit;font-weight:800;font-size:.95rem;color:#141414;background:#fff;border:2.5px solid #141414;border-radius:14px;padding:8px 6px;min-height:46px;box-shadow:3px 3px 0 var(--shadow);cursor:pointer}
@@ -2004,6 +2023,62 @@ function parseLoc(txt){
   if (/^https?:\/\/\S*(goo\.gl|google\.[a-z.]+\/maps|maps\.app)/i.test(t)) return { link: t, src: 'link' };
   return false;
 }
+/* ---------- كود الخصم (من شيت المندوبين، قراءة فقط) ----------
+   الفحص بـ action=pub (نفس صفحة "خصمك" للزبون). المنيو ما يستهلك البطاقة أبد،
+   الكاشير هو اللي يسجل الخصم من صفحته بعد ما يوصله الطلب. */
+const REPS_API = 'https://script.google.com/macros/s/AKfycbwM_UpNdcu2N0yWIlWnnX-el4V6elyj3XdWSmaUx-olehIJ8npw7AMxIe-hAZ0xA2jf/exec';
+const PROMO_KINDS = { card: 'بطاقة خصم', org: 'خصم مؤسسة', person: 'خصم شخصي' };
+var promo = null, promoBusy = false, promoFromLink = '';
+try { promoFromLink = new URLSearchParams(location.search).get('code') || ''; } catch (e) {}
+try { const pp = JSON.parse(sessionStorage.getItem('fryday_promo') || 'null'); if (pp && pp.code) promo = pp; } catch (e) {}
+function savePromo(){ try { promo ? sessionStorage.setItem('fryday_promo', JSON.stringify(promo)) : sessionStorage.removeItem('fryday_promo'); } catch (e) {} }
+function normCode(v){
+  let code = String(v || '').trim().toUpperCase().replace(/\s+/g, '');
+  for (const pre of ['FD-', 'FO-', 'FP-']){ const fi = code.indexOf(pre); if (fi >= 0){ let o = pre; for (const ch of code.slice(fi + 3)){ if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) o += ch; else break; } return o; } }
+  return code.replace(/[^A-Z0-9-]/g, '');
+}
+/* الخصم ما يتجمع ويا العروض الخاصة: إذا بالسلة عرض، الخصم ما ينحسب. وما يشمل التوصيل */
+const hasOfferInCart = () => cartLines().some(l => l.it.offer);
+const promoClash = () => !!(promo && promo.ok && hasOfferInCart());
+const promoOff = () => promo && promo.ok && promo.discount > 0 && !hasOfferInCart() ? Math.round(cartTotal() * promo.discount / 100) : 0;
+function promoMsgSync(){
+  const m = $c('promoMsg'); if (!m || !promo || !promo.ok) return;
+  if (promoClash()){ m.className = 'pmsg bad'; m.textContent = '⚠️ الخصم ما يتجمع ويا العروض الخاصة. شيل العرض من السلة حتى ينحسب الخصم، أو كمّل بالعرض بدون خصم.'; }
+  else { m.className = 'pmsg ok'; m.textContent = `✅ ${PROMO_KINDS[promo.kind] || 'خصم'} ${promo.discount}%${promo.kind === 'card' ? ' (لمرة وحدة)' : ''}`; }
+}
+async function checkPromo(raw){
+  const code = normCode(raw), msg = $c('promoMsg');
+  if (!code){ if (msg){ msg.className = 'pmsg bad'; msg.textContent = 'اكتب الكود'; } return; }
+  if (promoBusy) return; promoBusy = true;
+  const btn = $c('promoBtn'); if (btn){ btn.disabled = true; btn.textContent = '…'; }
+  if (msg){ msg.className = 'pmsg info'; msg.textContent = 'جاري فحص الكود…'; }
+  try {
+    const r = await fetch(REPS_API + '?action=pub&code=' + encodeURIComponent(code), { redirect: 'follow' }).then(x => x.json());
+    if (!r || !r.found){ promo = null; savePromo(); if (msg){ msg.className = 'pmsg bad'; msg.textContent = 'الكود مو صحيح، تأكد منه'; } }
+    else if (r.kind === 'sub'){ promo = { code: r.code || code, kind: 'sub', ok: false, name: r.name || '' }; savePromo(); if (msg){ msg.className = 'pmsg info'; msg.textContent = r.active ? 'هذا كود اشتراك 💳: المبلغ ينخصم من رصيدك عند الكاشير، وانضاف الكود لطلبك.' : 'الاشتراك منتهي أو رصيده خلص.'; } }
+    else if (!r.active || !(+r.discount > 0)){ promo = null; savePromo(); if (msg){ msg.className = 'pmsg bad'; msg.textContent = r.kind === 'card' ? 'البطاقة مستخدمة أو منتهية' : 'هذا الكود موقوف حالياً'; } }
+    else {
+      promo = { code: r.code || code, kind: r.kind, discount: +r.discount, name: r.name || '', expiry: r.expiry || '', ok: true }; savePromo();
+      if (msg){ msg.className = 'pmsg ok'; msg.textContent = `✅ ${PROMO_KINDS[r.kind] || 'خصم'} ${promo.discount}%${r.kind === 'card' ? ' (لمرة وحدة)' : ''}`; }
+    }
+  } catch (e) { if (msg){ msg.className = 'pmsg bad'; msg.textContent = 'تعذّر الاتصال، حاول مرة ثانية'; } }
+  finally {
+    promoBusy = false; if (btn){ btn.disabled = false; btn.textContent = 'تطبيق'; }
+    if (promo){ const bx = $c('promoBox'); if (bx) bx.outerHTML = promoHTML(); }
+    renderDelivery();
+  }
+}
+function promoAuto(){ if (promoFromLink && !promo){ const c = promoFromLink; promoFromLink = ''; checkPromo(c); } }
+function promoHTML(){
+  const on = promo && promo.code;
+  return `<div class="promo" id="promoBox">
+    <div class="pt">🎟️ عندك كود خصم؟</div>
+    <div class="prow"><input id="promoIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FD-XXXX" value="${escC(on ? promo.code : '')}"><button type="button" id="promoBtn">تطبيق</button></div>
+    <div class="pmsg ${on ? (promo.ok ? 'ok' : 'info') : ''}" id="promoMsg" aria-live="polite">${on ? (promo.ok ? `✅ ${PROMO_KINDS[promo.kind] || 'خصم'} ${promo.discount}%${promo.kind === 'card' ? ' (لمرة وحدة)' : ''}` : (promo.kind === 'sub' ? 'كود اشتراك 💳: ينخصم من رصيدك عند الكاشير' : '')) : ''}</div>
+    ${on ? '<button type="button" class="px" id="promoX">شيل الكود</button>' : ''}
+  </div>`;
+}
+
 function renderDelivery(){
   const sub = cartTotal(), d = delivery();
   const box = $c('delRows'); if (!box) return;
@@ -2013,10 +2088,11 @@ function renderDelivery(){
     else if (d.st === 'outside' && d.refuse) feeTxt = 'ما نوصل لهالمنطقة';
     else feeTxt = d.st === 'noloc' ? 'حدد موقعك' : 'يتحدد ويا الموظف';
   }
-  box.innerHTML = d ? `
-    <div class="crow"><span>التوصيل${d.st === 'zone' && d.name ? ` <small class="muted">(${escC(d.name)})</small>` : ''}</span><span class="price">${feeTxt}</span></div>
-    <div class="ctotal" style="margin-top:6px"><span>المجموع الكلي</span><span class="price">${fmt(sub + fee)}</span></div>
-    ${d.st === 'zone' && d.left > 0 ? `<p class="freehint">🎁 باقي ${fmt(d.left)} وتصير التوصيلة مجانية</p>` : ''}` : '';
+  const off = promoOff(); promoMsgSync();
+  box.innerHTML = (off ? `<div class="crow disc"><span>خصم الكود ${promo.discount}%</span><span class="price">− ${fmt(off)}</span></div>` : '') + (d ? `
+    <div class="crow"><span>التوصيل${d.st === 'zone' && d.name ? ` <small class="muted">(${escC(d.name)})</small>` : ''}</span><span class="price">${feeTxt}</span></div>` : '') +
+    ((d || off) ? `<div class="ctotal" style="margin-top:6px"><span>المجموع الكلي</span><span class="price">${fmt(sub - off + fee)}</span></div>` : '') +
+    (d && d.st === 'zone' && d.left > 0 ? `<p class="freehint">🎁 باقي ${fmt(d.left)} وتصير التوصيلة مجانية</p>` : '');
   const info = $c('locInfo'); if (!info) return;
   const l = cust.loc;
   if (!d || d.st === 'noloc'){ info.className = 'locinfo'; info.innerHTML = 'حدد موقعك حتى نعرف سعر التوصيل<small>«حدد موقعي» يجيب موقعك من الموبايل مباشرة</small>'; return; }
@@ -2099,7 +2175,7 @@ function renderLines(){
       <input class="cnote" type="text" maxlength="120" data-note="${escC(l.k)}" value="${escC(cartNotes[l.k] || '')}" placeholder="✏️ ملاحظة لهذا الطبق (مثلاً: بدون بصل، حار)" aria-label="ملاحظة على ${escC(lineName(l))}">
     </div>`).join('');
   $c('cartSum').textContent = fmt(cartTotal());
-  renderDelivery();
+  renderDelivery(); promoAuto();
 }
 function renderCart(){
   cleanCart(); saveCart(); updateFab();
@@ -2113,6 +2189,7 @@ function renderCart(){
     <div id="cartLines"></div>
     <div class="ctotal"><span>المجموع</span><span class="price" id="cartSum"></span></div>
     <div id="delRows"></div>
+    ${promoHTML()}
     ${cartLines().some(l => l.it.offer && !linePrice(l)) ? `<p class="muted" style="font-size:.85rem">العروض اللي بدون سعر يحسبها الموظف ويا طلبك. أضف أطباق العرض من المنيو إذا العرض يحتاجها.</p>` : ''}
     <div class="cform">
       <div class="seg" role="group" aria-label="نوع الطلب">
@@ -2146,11 +2223,12 @@ function cartMessage(){
   return [
     '🍟 *طلب جديد - فراي دي*', sep, ...rows, sep,
     ...(() => {
-      const d = delivery(), sub = cartTotal();
-      if (!d) return [`*المجموع: ${fmt(sub)}*`];
+      const d = delivery(), sub = cartTotal(), off = promoOff();
+      const pl = promo && promo.code && !promoClash() ? (promo.ok ? [`🎟️ كود الخصم: ${promo.code} (${PROMO_KINDS[promo.kind] || 'خصم'} ${promo.discount}%)`, `الخصم: - ${fmt(off)}`] : [`💳 كود اشتراك: ${promo.code} (ينخصم من الرصيد عند الكاشير)`]) : [];
+      if (!d) return off ? [`المجموع: ${fmt(sub)}`, ...pl, `*المجموع الكلي: ${fmt(sub - off)}*`] : (pl.length ? [`*المجموع: ${fmt(sub)}*`, ...pl] : [`*المجموع: ${fmt(sub)}*`]);
       const fee = d.st === 'zone' ? d.fee : 0;
       const ft = d.st === 'zone' ? (d.free ? 'مجاني 🎉' : fmt(d.fee)) : 'يتحدد ويا الموظف';
-      return [`المجموع: ${fmt(sub)}`, `التوصيل: ${ft}`, `*المجموع الكلي: ${fmt(sub + fee)}*${d.st === 'zone' ? '' : ' + التوصيل'}`];
+      return [`المجموع: ${fmt(sub)}`, ...pl, `التوصيل: ${ft}`, `*المجموع الكلي: ${fmt(sub - off + fee)}*${d.st === 'zone' ? '' : ' + التوصيل'}`];
     })(),
     `نوع الطلب: ${cust.type === 'delivery' ? '🛵 توصيل' : '🏃 استلام من المطعم'}`,
     `الاسم: ${cust.name}`,
@@ -2162,6 +2240,7 @@ function cartMessage(){
     note ? `ملاحظات: ${note}` : ''
   ].filter(Boolean).join('\n');
 }
+$c('cartBody').addEventListener('keydown', e => { if (e.target.id === 'promoIn' && e.key === 'Enter'){ e.preventDefault(); checkPromo(e.target.value); } });
 $c('cartBody').addEventListener('click', e => {
   const seg = e.target.closest('[data-type]');
   if (seg){
@@ -2172,6 +2251,8 @@ $c('cartBody').addEventListener('click', e => {
     renderDelivery();
     return;
   }
+  if (e.target.closest('#promoBtn')){ checkPromo($c('promoIn').value); return; }
+  if (e.target.closest('#promoX')){ promo = null; savePromo(); const b = $c('promoBox'); if (b) b.outerHTML = promoHTML(); renderDelivery(); return; }
   if (e.target.closest('#locGps')){ gpsLoc(e.target.closest('#locGps')); return; }
   if (e.target.closest('#locMap')){ openMapPick(); return; }
   if (e.target.closest('#clearCart')){
