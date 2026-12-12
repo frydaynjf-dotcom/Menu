@@ -165,6 +165,8 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
         <div id="oPerArea" class="hidden">
           <label>اسم الشخص</label>
           <input id="oPName" placeholder="مثال: علي حسين">
+          <label>المهنة</label>
+          <div class="chips" id="oProf"></div>
           <label>رقم الهاتف</label>
           <input id="oPhone" inputmode="tel" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right">
           <label>تاريخ الميلاد (اليوم / الشهر / السنة)</label>
@@ -355,7 +357,7 @@ function dobSel(el,prefix){
   el.innerHTML=h+'</select>';
 }
 function dobVal(prefix){ const d=$(prefix+'D').value,m=$(prefix+'M').value,y=$(prefix+'Y').value; return d&&m&&y ? d+SL+m+SL+y : ''; }
-function setOKind(k){ okind=k; $('okinds').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); $('oOrgArea').classList.toggle('hidden',k!=='org'); $('oPerArea').classList.toggle('hidden',k!=='person'); const O=k==='org'; $('oDiscLbl').classList.toggle('hidden',O); $('oChips').classList.toggle('hidden',O); $('oFixed').classList.toggle('hidden',!O); }
+function setOKind(k){ okind=k; $('okinds').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.k===k)); $('oOrgArea').classList.toggle('hidden',k!=='org'); $('oPerArea').classList.toggle('hidden',k!=='person'); renderProfs(); const O=k==='org'; $('oDiscLbl').classList.toggle('hidden',O); $('oChips').classList.toggle('hidden',O); $('oFixed').classList.toggle('hidden',!O); }
 function renderOrg(r){
   $('cbPct').textContent=r.orgCb||10; ORGDISC=r.orgDisc||10; $('oFixedPct').textContent=ORGDISC;
   const cv=$('oCat').value; $('oCat').innerHTML='<option value="">— اختر —</option>'+(r.types||[]).map(t=>`<option>${esc(t)}</option>`).join(''); $('oCat').value=cv;
@@ -371,24 +373,30 @@ function renderOrg(r){
   $('orgList').innerHTML = ORGS.length ? ORGS.map((o,i)=>`<div class="it"><div><b>${esc(o.name)}</b><br><span class="mini"><bdi>${o.code}</bdi> · ${esc(o.cat)} · خصم ${o.discount}%${o.kind==='org'?' · الممثل '+esc(o.mgr):''}</span></div><div style="text-align:left"><span class="tag t-org">${o.orders} طلب</span><br><a href="#" onclick="showOrg(${i});return false">عرض البطاقة</a></div></div>`).join('') : '<p class="hint">ما صدر باركود بعد</p>';
 }
 async function showOrg(i){ card=Object.assign({},ORGS[i]); await drawCard(card); $('orgBox').classList.add('hidden'); $('resultBox').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
+const PROFS=['طالب','موظف','مدير','صاحب محل','كاسب','ربة بيت','أخرى']; let oprof='';
+function renderProfs(){ $('oProf').innerHTML=PROFS.map(p=>`<button type="button" class="chip${p===oprof?' on':''}" data-p="${p}">${p}</button>`).join(''); $('oProf').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{oprof=c.dataset.p; renderProfs();}); }
 async function createOrg(){
   const P=okind==='person', m=$('orgMsg');
   const q={action:'createOrg',pin,kind:okind,discount:okind==='org'?ORGDISC:odisc};
-  if(P){ q.name=$('oPName').value.trim(); q.phone=digits($('oPhone').value); q.birth=dobVal('oDob');
+  if(P){ q.name=$('oPName').value.trim(); q.phone=digits($('oPhone').value); q.birth=dobVal('oDob'); q.cat=oprof;
+    if(!oprof) return msg(m,'اختر المهنة');
     if(!q.name) return msg(m,'اكتب اسم الشخص'); if(q.phone.length!==11) return msg(m,'رقم الهاتف لازم 11 رقم'); if(!q.birth) return msg(m,'اختر تاريخ الميلاد (اليوم والشهر والسنة)'); }
   else { q.name=$('oName').value.trim(); q.cat=$('oCat').value; q.mgr=$('oMgr').value.trim(); q.mphone=digits($('oMPhone').value);
     if(!q.name) return msg(m,'اكتب اسم المؤسسة'); if(!q.cat) return msg(m,'اختر التصنيف'); if(!q.mgr) return msg(m,'اكتب اسم الممثل'); if(q.mphone.length!==11) return msg(m,'رقم هاتف الممثل لازم 11 رقم'); }
   if(P && !odisc) return msg(m,'اختر نسبة الخصم');
   msg(m,''); $('orgBtn').disabled=true; $('orgBtn').textContent='جاري الإصدار...';
+  const waWin = P ? window.open('', '_blank') : null;
   try{
     const r=await call(q);
+    if(!r.ok && waWin) waWin.close();
     if(!r.ok){ msg(m,r.msg); if(r.existing){ card=r.existing; await drawCard(card); $('resultBox').classList.remove('hidden'); $('orgBox').classList.add('hidden'); } return; }
     card=r.org; await drawCard(card);
     $('orgBox').classList.add('hidden'); $('resultBox').classList.remove('hidden');
+    if(P){ let ph=digits(card.phone); if(ph.charAt(0)==='0') ph='964'+ph.slice(1); const u='https:'+SL+SL+'wa.me'+SL+ph+'?text='+encodeURIComponent(shareText()); if(waWin) waWin.location.href=u; else window.open(u,'_blank'); oprof=''; renderProfs(); }
     ['oName','oMgr','oMPhone','oPName','oPhone'].forEach(i=>$(i).value=''); $('oCat').value=''; ['D','M','Y'].forEach(x=>$('oDob'+x).value='');
     window.scrollTo({top:0,behavior:'smooth'});
     doLogin(true);
-  }catch(e){ msg(m,'تعذّر الاتصال — حاول مرة ثانية'); }
+  }catch(e){ if(waWin) waWin.close(); msg(m,'تعذّر الاتصال — حاول مرة ثانية'); }
   finally{ $('orgBtn').disabled=false; $('orgBtn').textContent='إصدار الباركود'; }
 }
 function setLoc(txt,ok){ $('locTxt').textContent=txt; $('locBox').classList.toggle('ok',!!ok); }
@@ -489,7 +497,7 @@ async function drawCard(c){
     ctx.font='700 28px Tajawal'; ctx.fillText('امسح الباركود وشوف سعر منطقتك',tx,790);
   } else { ctx.fillStyle='#fff'; ctx.font='700 32px Tajawal'; ctx.fillText(SUB?('دفعت '+kfmt(c.paid)+' · رصيدك '+kfmt(c.credit)):PER?'على كل فاتورة · بكل زيارة':'على كل الفاتورة',tx,place?748:700); }
   /* QR */
-  const q=qrcode(0,'L'); q.addData((c.kind==='org'||c.kind==='person'?BASE.replace('check.html','my.html'):BASE)+'?card='+c.code); q.make();
+  const q=qrcode(0,'L'); q.addData(BASE.replace('check.html','my.html')+'?card='+c.code); q.make();
   const n=q.getModuleCount(), qs=250, cell=qs/n, qx=W/2-qs/2, qy=850;
   sticker(qx-28,qy-28,qs+56,qs+56,28,'#fff',10,5);
   ctx.fillStyle=K;
@@ -507,7 +515,7 @@ function fileName(){return 'FryDay-'+card.code+'.png'}
 function shareText(){
   let t=shareBody();
   if((card.kind==='org'||card.kind==='person') && OFFERS.length) t+='\n\n🔥 عروضنا:\n'+OFFERS.map(o=>'• '+o.title+(o.details?' — '+o.details:'')+' ('+offWhen(o)+')').join('\n');
-  if(card.kind==='org'||card.kind==='person') t+='\n\n📲 خصمك والعروض دائماً هنا:\n'+BASE.replace('check.html','my.html')+'?card='+card.code;
+  t+='\n\nباركودك وتفاصيل خصمك والعروض والتوصيل (اعرضه للكاشير):\n'+BASE.replace('check.html','my.html')+'?card='+card.code;
   return t+'\n\n🍔 منيو فراي دي:\n'+MENU;
 }
 function shareBody(){
