@@ -112,7 +112,7 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
   <div id="vMain" class="hidden">
     <div class="box">
       <div class="top"><div><small>أهلاً</small><br><b id="repName"></b></div><button class="link" onclick="logout()">خروج</button></div>
-      <div class="stats">
+      <div class="stats hidden">
         <div class="stat"><b id="sToday">0</b><span>بطاقات اليوم</span></div>
         <div class="stat"><b id="sTotal">0</b><span>المجموع</span></div>
         <div class="stat"><b id="sUsed">0</b><span>استُخدمت</span></div>
@@ -121,8 +121,8 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
     </div>
 
     <div class="tabs">
-      <button class="tab on" id="tabCard" onclick="tab('card')">🎟️ بطاقة خصم</button>
-      <button class="tab" id="tabOrg" onclick="tab('org')">🏢 باركود</button>
+      <button class="tab hidden" id="tabCard" onclick="tab('card')">🎟️ بطاقة خصم</button>
+      <button class="tab on" id="tabOrg" onclick="tab('org')">🏢 باركود</button>
       <button class="tab" id="tabVisit" onclick="tab('visit')">📍 زيارة</button>
       <button class="tab" id="tabOff" onclick="tab('off')">🔥 العروض</button>
     </div>
@@ -147,7 +147,7 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
       <p class="hint">مع الصورة ينرسل نص بيه رابط المنيو (ينفتح بكبسة). إذا الزبون قدامك خلّيه يصوّر الشاشة.</p>
     </div>
 
-    <div id="paneOrg" class="hidden">
+    <div id="paneOrg">
       <div class="box" id="orgBox">
         <b>باركود خصم دائم</b>
         <p class="hint">مؤسسة = باركود واحد لكل موظفيها، والكاشير يسجّل بيانات كل موظف. الممثل ياخذ كاش باك <b id="cbPct">10</b>% من كل طلب.</p>
@@ -219,7 +219,7 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
       </div>
     </div>
 
-    <div id="paneCard">
+    <div id="paneCard" class="hidden">
 
     <div class="box" id="formBox">
       <b>بطاقة خصم جديدة</b>
@@ -262,7 +262,7 @@ const $ = id => document.getElementById(id);
 const BASE = 'https://frydaynjf-dotcom.github.io/Menu/reps/check.html';
 const MENU = 'https://frydaynjf-dotcom.github.io/Menu/';
 let ORGDISC = 10;
-let okind = 'org', odisc = 0, curTab = 'card', ORGS = [];
+let okind = 'org', odisc = 0, curTab = 'org', ORGS = [];
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let pin = LS.get('fryday_rep_pin') || '';
 let kind = 'disc', pkg = null, PKGS = [];
