@@ -95,6 +95,7 @@ select{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;pa
           <label>رقم الهاتف</label>
           <input id="ePhone" inputmode="tel" placeholder="07XXXXXXXXX" dir="ltr" style="text-align:right" oninput="empCheck()">
           <div id="eKnown" class="hint" style="margin-top:6px"></div>
+          <div id="empSub" class="hidden" style="margin-top:10px;background:#fff;border:3px solid #111;border-radius:14px;padding:12px"></div>
           <div id="mgrBox" class="hidden" style="margin-top:10px;background:var(--y);border:3px solid #111;border-radius:14px;padding:12px">
             <b>👑 هذا ممثل المؤسسة</b><div style="margin-top:4px">رصيد الكاش باك مالته: <b id="mgrBal" style="font-size:20px">0</b> د.ع</div>
             <label style="display:flex;align-items:center;gap:8px;margin-top:8px;color:#111;font-weight:700"><input type="checkbox" id="useBal" style="width:22px;height:22px" onchange="oCalc()"> ادفع الطلب من رصيده (بدون خصم)</label>
@@ -151,7 +152,7 @@ function start(){ show('vMain'); dobSel($('eDob'),'eDob'); if(CODE) lookup(CODE)
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter')lookup($('manual').value)});
 
 /* ---------- باركود المؤسسات والأفراد ---------- */
-let org=null, empT=null, ORGBAL=0;
+let org=null, empT=null, ORGBAL=0, CPKGS=[], ESUBPKG='';
 function dobSel(el,prefix){
   const y=new Date().getFullYear(); let h=`<select id="${prefix}D"><option value="">اليوم</option>`;
   for(let i=1;i<=31;i++) h+=`<option>${i}</option>`;
@@ -192,13 +193,38 @@ async function paySub(code,btn){
     m.innerHTML=`✓ انخصم ${money(r.deducted)} د.ع من الاشتراك · الرصيد الباقي <b>${money(r.card.remaining)}</b> د.ع${r.extra?`<br>المطلوب كاش: <b>${money(r.extra)} د.ع</b>`:''}`; m.className='msg ok'; $('subAmt').value='';
   }catch(e){ m.textContent='تعذّر الاتصال'; m.className='msg err'; } finally{ btn.disabled=false; }
 }
+/* ---------- اشتراك الكافيه لموظف المؤسسة ---------- */
+function renderEmpSub(sub){
+  const b=$('empSub');
+  if(sub){
+    b.innerHTML=`<b>💳 هذا الموظف عنده اشتراك: ${esc(sub.pkg)}</b><div style="margin-top:4px">الرصيد الباقي: <b style="font-size:20px">${money(sub.remaining)}</b> د.ع · لغاية ${esc(sub.expiry)}</div>
+      <div class="row" style="margin-top:8px"><input id="subAmt" inputmode="numeric" placeholder="قيمة الفاتورة"><button class="btn" style="margin:0;flex:.6" onclick="paySub('${esc(sub.code)}',this)">اخصم من الاشتراك</button></div>
+      <div id="subMsg" class="msg"></div><p class="hint" style="margin-top:6px">الدفع من الاشتراك بدون خصم إضافي. أو سجّل الطلب تحت بالخصم العادي.</p>`;
+  } else if(CPKGS.length){
+    ESUBPKG='';
+    b.innerHTML=`<b>💳 اشتراك الكافيه لموظفي ${esc(org.name)}</b><div class="hint" style="margin:4px 0 8px">إذا الموظف يريد يشترك: اختار الباقة واستلم المبلغ. ينحسب لمندوب المؤسسة.</div>
+      <div class="chips" id="esPk" style="display:flex;gap:8px;flex-wrap:wrap">${CPKGS.map(p=>`<button type="button" class="chip" data-n="${esc(p.name)}" style="padding:8px 12px;border:2px solid #111;border-radius:10px;background:#fff;font:700 14px Tajawal">ادفع ${money(p.price)} ← رصيد ${money(p.credit)}</button>`).join('')}</div>
+      <button class="btn sec" style="margin-top:8px" onclick="sellSub(this)">سجّل الاشتراك للموظف</button><div id="esMsg" class="msg"></div>`;
+    b.querySelectorAll('#esPk .chip').forEach(c=>c.onclick=()=>{ ESUBPKG=c.dataset.n; b.querySelectorAll('#esPk .chip').forEach(x=>x.style.setProperty('background',x===c?'#FFE014':'#fff','important')); });
+  } else { b.classList.add('hidden'); return; }
+  b.classList.remove('hidden');
+}
+async function sellSub(btn){
+  const m=$('esMsg'), q={action:'sellSub',code:org.code,phone:digits($('ePhone').value),name:$('eName').value.trim(),birth:dobVal('eDob'),pkg:ESUBPKG,cashier:cName};
+  if(!q.pkg){ m.textContent='اختر الباقة'; m.className='msg err'; return; }
+  if(!q.name||!q.birth){ m.textContent='اكتب اسم الموظف وتاريخ ميلاده فوق'; m.className='msg err'; return; }
+  btn.disabled=true;
+  try{ const r=await call(q); if(!r.ok){ m.textContent=r.msg; m.className='msg err'; return; } renderEmpSub(Object.assign({},r.sub)); const m2=$('subMsg'); if(m2){ m2.innerHTML='✓ انسجّل الاشتراك — استلم '+money(r.sub.paid)+' د.ع'; m2.className='msg ok'; } }
+  catch(e){ m.textContent='تعذّر الاتصال'; m.className='msg err'; } finally{ btn.disabled=false; }
+}
 function isMgrPhone(){ return org && org.kind==='org' && org.mphone && digits($('ePhone').value)===org.mphone; }
 function mgrShow(){ const M=isMgrPhone(); $('mgrBox').classList.toggle('hidden',!M); if(M){ $('mgrBal').textContent=money(ORGBAL); $('useBal').disabled=ORGBAL<=0; } else $('useBal').checked=false; oCalc(); }
 function empCheck(){
   mgrShow();
   clearTimeout(empT); $('eKnown').textContent='';
   const ph=digits($('ePhone').value); if(ph.length!==11) return;
-  empT=setTimeout(async()=>{ try{ const r=await call({action:'emp',phone:ph}); if(r.found && digits($('ePhone').value)===ph){ if(!$('eName').value.trim()) $('eName').value=r.name; if(!dobVal('eDob')) dobSet('eDob',r.birth); $('eKnown').textContent='✓ زبون سابق — انملت بياناته، تأكد منها'; } }catch(e){} },300);
+  $('empSub').classList.add('hidden');
+  empT=setTimeout(async()=>{ try{ const r=await call({action:'emp',phone:ph}); if(digits($('ePhone').value)===ph && org && org.kind==='org') renderEmpSub(r.sub||null); if(r.found && digits($('ePhone').value)===ph){ if(!$('eName').value.trim()) $('eName').value=r.name; if(!dobVal('eDob')) dobSet('eDob',r.birth); $('eKnown').textContent='✓ زبون سابق — انملت بياناته، تأكد منها'; } }catch(e){} },300);
 }
 function oCalc(){
   const a=Number(digits($('oAmount').value)); if(!a||!org) return $('oCalcBox').classList.add('hidden');
@@ -237,7 +263,7 @@ async function saveOrg(){
       m.innerHTML+=`<br><a href="${url}" target="_blank" style="font-weight:700">📲 إذا ما انفتح الواتساب اضغط هنا</a>`;
     } else if(waWin) waWin.close();
     m.className='msg ok';
-    ['eName','ePhone','oAmount'].forEach(i=>$(i).value=''); ['D','M','Y'].forEach(x=>$('eDob'+x).value=''); $('eKnown').textContent=''; $('useBal').checked=false; mgrShow(); $('oCalcBox').classList.add('hidden');
+    ['eName','ePhone','oAmount'].forEach(i=>$(i).value=''); ['D','M','Y'].forEach(x=>$('eDob'+x).value=''); $('eKnown').textContent=''; $('useBal').checked=false; mgrShow(); $('empSub').classList.add('hidden'); $('oCalcBox').classList.add('hidden');
   }catch(e){ if(waWin) waWin.close(); m.textContent='تعذّر الاتصال — حاول مرة ثانية'; m.className='msg err'; }
   finally{ $('oBtn').disabled=false; $('oBtn').textContent='✓ تسجيل الطلب وتطبيق الخصم'; }
 }
@@ -292,7 +318,7 @@ async function lookup(code){
     const r=await call({action:'check',pin:cPin,code});
     if(!r.ok){ throw 0; }
     if(!r.found){ $('res').innerHTML='<h2>✗ بطاقة غير موجودة</h2><p>'+esc(code)+'</p>'; return; }
-    if(r.org){ org=r.org; ORGBAL=r.bal||0; renderOrg(org,r); mgrShow(); return; }
+    if(r.org){ org=r.org; ORGBAL=r.bal||0; CPKGS=r.packages||[]; renderOrg(org,r); mgrShow(); $('empSub').classList.add('hidden'); return; }
     cur=r.card; HIST=r.history||[]; render(cur);
   }catch(e){ $('res').innerHTML='<h2>تعذّر الاتصال</h2><p>تأكد من الإنترنت وحاول مرة ثانية</p>'; }
   finally{ busy=false; }

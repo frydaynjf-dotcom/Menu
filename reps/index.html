@@ -532,7 +532,7 @@ function shareText(){
 function shareBody(){
   const N=card.name?(' '+card.name):'';
   const F='\nفراي دي - نجف، كرامة غدير - 07893000406';
-  if(card.kind==='org') return `أهلاً وسهلاً\nهذا باركود خصم ${card.discount}% لكل موظفي ${card.name} من فراي دي Fry Day.\nالكود: ${card.code}\nكل موظف يعرض الباركود للكاشير بكل زيارة.\nالتوصيل حسب المنطقة - الأسعار بالرابط تحت.`+F;
+  if(card.kind==='org') return `أهلاً وسهلاً\nهذا باركود خصم ${card.discount}% لكل موظفي ${card.name} من فراي دي Fry Day.\nالكود: ${card.code}\nكل موظف يعرض الباركود للكاشير بكل زيارة.`+((PKGS||[]).length?'\n\nاشتراك الكافيه لموظفيكم:\n'+PKGS.map(p=>'- ادفع '+kfmt(p.price)+' وخذ رصيد '+kfmt(p.credit)+' دينار لمدة '+p.days+' يوم').join('\n')+'\nيشترك الموظف عند الكاشير ويصرف رصيده على كيفه.':'')+`\nالتوصيل حسب المنطقة - الأسعار بالرابط تحت.`+F;
   if(card.kind==='person'){ let t=`أهلاً وسهلاً${N}\nهذا باركود خصم ${card.discount}% دائم من فراي دي Fry Day.\nالكود: ${card.code}\nاعرضه للكاشير بكل زيارة.`;
     if(card.sub) t+=`\n\nواشتراكك بالكافيه: دفعت ${kfmt(card.sub.paid)} ورصيدك ${kfmt(card.sub.credit)} دينار، صالح لغاية ${card.sub.expiry}. نفس الباركود يشتغل للاشتراك.`;
     return t+F; }
