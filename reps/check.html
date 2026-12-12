@@ -173,9 +173,24 @@ function renderOrg(o,info){
     <div><span>المندوب:</span> ${esc(o.rep)}</div>
     <div><span>الكود:</span> <bdi>${esc(o.code)}</bdi></div>
     ${info?`<div><span>الطلبات:</span> اليوم ${info.todayCount} · الكل ${info.total}</div>`:''}
-   </div>`;
+    ${info&&info.offersUntil?`<div><span>العروض صالحة إله لغاية:</span> <b>${esc(info.offersUntil)}</b>${info.offersUntil<todayStr()?' <b style="color:#b3410b">(انتهت)</b>':''}</div>`:''}
+   </div>
+   ${P&&info&&info.sub?`<div style="margin-top:12px;background:#fff;border:3px solid #111;border-radius:14px;padding:12px;text-align:right">
+     <b>💳 عنده اشتراك: ${esc(info.sub.pkg)}</b><div style="margin-top:4px">الرصيد الباقي: <b style="font-size:20px">${money(info.sub.remaining)}</b> د.ع · لغاية ${esc(info.sub.expiry)}</div>
+     <div class="row" style="margin-top:8px"><input id="subAmt" inputmode="numeric" placeholder="قيمة الفاتورة"><button class="btn" style="margin:0;flex:.6" onclick="paySub('${esc(info.sub.code)}',this)">اخصم من الاشتراك</button></div>
+     <div id="subMsg" class="msg"></div>
+     <p class="hint" style="margin-top:6px">الدفع من الاشتراك بدون خصم إضافي. أو سجّل الطلب تحت بالخصم العادي.</p></div>`:''}`;
   $('empArea').classList.toggle('hidden',P);
   $('orgBox').classList.toggle('hidden',!o.active);
+}
+function todayStr(){ const d=new Date(); return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0'); }
+async function paySub(code,btn){
+  const a=digits($('subAmt').value), m=$('subMsg'); if(!a){ m.textContent='اكتب قيمة الفاتورة'; m.className='msg err'; return; }
+  btn.disabled=true;
+  try{ const r=await call({action:'redeem',code,amount:a,cashier:cName});
+    if(!r.ok){ m.textContent=r.msg; m.className='msg err'; return; }
+    m.innerHTML=`✓ انخصم ${money(r.deducted)} د.ع من الاشتراك · الرصيد الباقي <b>${money(r.card.remaining)}</b> د.ع${r.extra?`<br>المطلوب كاش: <b>${money(r.extra)} د.ع</b>`:''}`; m.className='msg ok'; $('subAmt').value='';
+  }catch(e){ m.textContent='تعذّر الاتصال'; m.className='msg err'; } finally{ btn.disabled=false; }
 }
 function isMgrPhone(){ return org && org.kind==='org' && org.mphone && digits($('ePhone').value)===org.mphone; }
 function mgrShow(){ const M=isMgrPhone(); $('mgrBox').classList.toggle('hidden',!M); if(M){ $('mgrBal').textContent=money(ORGBAL); $('useBal').disabled=ORGBAL<=0; } else $('useBal').checked=false; oCalc(); }

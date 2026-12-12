@@ -114,6 +114,7 @@ a.btn{display:block;text-align:center;text-decoration:none}
   </div>
   <div class="box">
     <b style="font-size:20px">🔥 العروض الحالية</b>
+    <div id="offUntil" class="hint" style="margin-top:4px;color:#333"></div>
     <div id="offs"><p class="hint">جاري التحميل...</p></div>
   </div>
   <div class="box hidden" id="mBox">
@@ -151,11 +152,15 @@ async function load(){
         ${r.active?'':'<div class="note" style="background:#b3410b;color:#fff">هذا الباركود موقوف حالياً — راجع فراي دي</div>'}
         <div class="note">اعرض هذا الباركود للكاشير بكل طلب وخذ خصمك</div>`;
       if(r.kind==='org') $('mBox').classList.remove('hidden');
+      if(r.sub) $('me').innerHTML+=`<div class="off now" style="margin-top:12px"><div class="h"><b>💳 اشتراكك: ${esc(r.sub.pkg)}</b><span class="tag t-on">لغاية ${esc(r.sub.expiry)}</span></div><div style="margin-top:6px;font-size:18px">رصيدك الباقي: <b>${money(r.sub.remaining)}</b> د.ع</div><div class="hint" style="color:#333">من أصل ${money(r.sub.credit)} د.ع — نفس الباركود يشتغل للاشتراك</div></div>`;
       }
     } else $('me').innerHTML='<p style="text-align:center;font-weight:700">أهلاً بيك بفراي دي 🔥</p>';
     const PK=r.packages||[];
     if(PK.length){ $('pks').innerHTML=PK.map(p=>`<div class="off"><div class="h"><b>ادفع ${money(p.price)} د.ع</b><span class="tag t-on">رصيد ${money(p.credit)}</span></div><div style="margin-top:6px">تاخذ رصيد شراء ${money(p.credit)} د.ع تصرفه على كيفك خلال ${p.days} يوم</div></div>`).join(''); $('pkBox').classList.remove('hidden'); }
-    const L=r.offers||[];
+    const OU=r.offersUntil||'';
+    const T=new Date(), TS=T.getFullYear()+'/'+String(T.getMonth()+1).padStart(2,'0')+'/'+String(T.getDate()).padStart(2,'0');
+    const L=(OU && OU<TS)?[]:(r.offers||[]);
+    if(OU) $('offUntil').innerHTML = OU<TS ? 'انتهت فترة العروض الخاصة بباركودك (كانت لغاية '+esc(OU)+')' : 'العروض صالحة إلك لغاية <b>'+esc(OU)+'</b> (شهر من تاريخ البطاقة)';
     $('offs').innerHTML=L.length?L.map(o=>`<div class="off ${o.now?'now':''}"><div class="h"><b>${esc(o.title)}</b><span class="tag ${o.now?'t-on':'t-off'}">${o.now?'✓ شغّال هسه':'⏰ '+esc(o.from&&o.to?t12(o.from):'')}</span></div>${o.details?`<div style="margin-top:6px;font-size:16px">${esc(o.details)}</div>`:''}<div class="hint" style="margin-top:6px;color:#333">🕒 ${esc(when(o))}</div></div>`).join(''):'<p class="hint">ماكو عروض هسه — تابعنا 🔥</p>';
   }catch(e){ $('me').innerHTML='<p class="hint">تعذّر الاتصال — حدّث الصفحة</p>'; $('offs').innerHTML=''; }
 }
