@@ -184,6 +184,14 @@ textarea{width:100%;background:#f4f6fa;border:2px solid #111;border-radius:12px;
       <div class="box">
         <b>باركوداتي</b>
         <div class="list" id="orgList"><p class="hint">ما صدر باركود بعد</p></div>
+        <div id="orgEdit" class="hidden" style="margin-top:12px;border:3px solid #111;border-radius:16px;padding:14px;background:#fffbe0">
+          <b id="oeTitle">تعديل الباركود</b>
+          <label id="oeNameL">الاسم</label><input id="oeName">
+          <div id="oeOrgF"><label>اسم الممثل</label><input id="oeMgr"><label>هاتف الممثل</label><input id="oeMPhone" inputmode="tel" dir="ltr" style="text-align:right" placeholder="07XXXXXXXXX"></div>
+          <div id="oePerF"><label>رقم الهاتف</label><input id="oePhone" inputmode="tel" dir="ltr" style="text-align:right" placeholder="07XXXXXXXXX"></div>
+          <div class="row"><button class="btn" id="oeBtn" onclick="editOrgSave()">حفظ التعديل</button><button class="btn sec" onclick="$('orgEdit').classList.add('hidden')" style="flex:.5">إلغاء</button></div>
+          <div id="oeMsg" class="msg"></div>
+        </div>
       </div>
     </div>
 
@@ -378,7 +386,27 @@ function renderOrg(r){
   $('oChips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>{odisc=+c.dataset.v;$('oChips').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===c));});
   $('okinds').querySelectorAll('.chip').forEach(c=>c.onclick=()=>setOKind(c.dataset.k)); setOKind(okind);
   ORGS=r.orgs||[];
-  $('orgList').innerHTML = ORGS.length ? ORGS.map((o,i)=>`<div class="it"><div><b>${esc(o.name)}</b><br><span class="mini"><bdi>${o.code}</bdi> · ${esc(o.cat)} · خصم ${o.discount}%${o.kind==='org'?' · الممثل '+esc(o.mgr):''}</span></div><div style="text-align:left"><span class="tag t-org">${o.orders} طلب</span><br><a href="#" onclick="showOrg(${i});return false">عرض البطاقة</a></div></div>`).join('') : '<p class="hint">ما صدر باركود بعد</p>';
+  $('orgList').innerHTML = ORGS.length ? ORGS.map((o,i)=>`<div class="it"><div><b>${esc(o.name)}</b><br><span class="mini"><bdi>${o.code}</bdi> · ${esc(o.cat)} · خصم ${o.discount}%${o.kind==='org'?' · الممثل '+esc(o.mgr):''}</span></div><div style="text-align:left"><span class="tag t-org">${o.orders} طلب</span><br><a href="#" onclick="showOrg(${i});return false">عرض البطاقة</a> · <a href="#" onclick="editOrgOpen(${i});return false">تعديل</a></div></div>`).join('') : '<p class="hint">ما صدر باركود بعد</p>';
+}
+let OE=-1;
+function editOrgOpen(i){
+  const o=ORGS[i]; OE=i; const P=o.kind==='person';
+  $('oeTitle').textContent='تعديل: '+o.code; $('oeNameL').textContent=P?'اسم الشخص':'اسم المؤسسة';
+  $('oeName').value=o.name; $('oeMgr').value=o.mgr||''; $('oeMPhone').value=o.mphone||''; $('oePhone').value=o.phone||'';
+  $('oeOrgF').classList.toggle('hidden',P); $('oePerF').classList.toggle('hidden',!P); $('oeMsg').className='msg';
+  $('orgEdit').classList.remove('hidden'); $('orgEdit').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function editOrgSave(){
+  const o=ORGS[OE]; if(!o) return; const m=$('oeMsg');
+  const q={action:'editOrg',pin,code:o.code,name:$('oeName').value.trim()};
+  if(o.kind==='person') q.phone=digits($('oePhone').value); else { q.mgr=$('oeMgr').value.trim(); q.mphone=digits($('oeMPhone').value); }
+  if(!q.name) return msg(m,'اكتب الاسم');
+  if((q.phone!=null && q.phone.length!==11) || (q.mphone!=null && q.mphone.length!==11)) return msg(m,'رقم الهاتف لازم 11 رقم يبدي بـ 07');
+  $('oeBtn').disabled=true;
+  try{ const r=await call(q); if(!r.ok) return msg(m,r.msg);
+    Object.assign(ORGS[OE],r.org); msg(m,'✓ انحفظ التعديل بالجدول',true); doLogin(true);
+    if(card && card.code===r.org.code){ card=Object.assign({},ORGS[OE]); await drawCard(card); }
+  }catch(e){ msg(m,'تعذّر الاتصال'); } finally{ $('oeBtn').disabled=false; }
 }
 async function showOrg(i){ card=Object.assign({},ORGS[i]); await drawCard(card); $('orgBox').classList.add('hidden'); $('resultBox').classList.remove('hidden'); window.scrollTo({top:0,behavior:'smooth'}); }
 const PROFS=['طالب','موظف','مدير','صاحب محل','كاسب','ربة بيت','أخرى']; let oprof='', osub='';
@@ -401,7 +429,7 @@ async function createOrg(){
     if(!r.ok){ msg(m,r.msg); if(r.existing){ card=r.existing; await drawCard(card); $('resultBox').classList.remove('hidden'); $('orgBox').classList.add('hidden'); } return; }
     card=r.org; await drawCard(card);
     $('orgBox').classList.add('hidden'); $('resultBox').classList.remove('hidden');
-    if(P){ let ph=digits(card.phone); if(ph.charAt(0)==='0') ph='964'+ph.slice(1); const u='https:'+SL+SL+'wa.me'+SL+ph+'?text='+encodeURIComponent(shareText()); if(waWin) waWin.location.href=u; else window.open(u,'_blank'); oprof=''; osub=''; renderProfs(); renderOSub(); }
+    if(P){ const ph=waNum(card.phone); const u='https:'+SL+SL+'wa.me'+SL+ph+'?text='+encodeURIComponent(shareText()); if(waWin) waWin.location.href=u; else window.open(u,'_blank'); oprof=''; osub=''; renderProfs(); renderOSub(); }
     ['oName','oMgr','oMPhone','oPName','oPhone'].forEach(i=>$(i).value=''); $('oCat').value=''; ['D','M','Y'].forEach(x=>$('oDob'+x).value='');
     window.scrollTo({top:0,behavior:'smooth'});
     doLogin(true);
@@ -438,7 +466,9 @@ async function saveVisit(){
 }
 
 function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split(String.fromCharCode(34)).join('&quot;')}
-function digits(s){return String(s==null?'':s).split('').filter(ch=>ch>='0'&&ch<='9').join('')}
+function digits(s){return String(s==null?'':s).split('').map(ch=>{const a='٠١٢٣٤٥٦٧٨٩'.indexOf(ch), b='۰۱۲۳۴۵۶۷۸۹'.indexOf(ch); return a>=0?String(a):b>=0?String(b):ch;}).filter(ch=>ch>='0'&&ch<='9').join('')}
+/* رقم الواتساب بصيغة دولية صحيحة: 9647XXXXXXXXX */
+function waNum(s){ let p=digits(s); if(p.indexOf('00')===0) p=p.slice(2); if(p.indexOf('964')===0) p=p.slice(3); if(p.charAt(0)==='0') p=p.slice(1); return '964'+p; }
 const SL=String.fromCharCode(47);
 
 async function createCard(){
@@ -548,7 +578,7 @@ async function shareCard(){
 }
 function downloadCard(){try{const a=document.createElement('a');a.href=$('preview').src;a.download=fileName();document.body.appendChild(a);a.click();a.remove();}catch(e){} setTimeout(()=>alert('إذا ما انحفظت: اضغط مطوّلاً على الصورة واختر حفظ'),400);}
 function sendWa(){
-  let p=digits(card.kind==='org'?card.mphone:card.phone); if(p.startsWith('0')) p='964'+p.slice(1);
+  const p=waNum(card.kind==='org'?card.mphone:card.phone);
   window.open('https:'+SL+SL+'wa.me'+SL+p+'?text='+encodeURIComponent(shareText()),'_blank');
 }
 $('pinIn').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});

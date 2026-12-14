@@ -194,7 +194,9 @@ let pw = LS.get('fryday_admin_pw') || '', D=null, iF='all';
 const API='https://script.google.com/macros/s/AKfycbwM_UpNdcu2N0yWIlWnnX-el4V6elyj3XdWSmaUx-olehIJ8npw7AMxIe-hAZ0xA2jf/exec';
 function call(params){const q=new URLSearchParams();Object.keys(params).forEach(k=>q.append(k,params[k]==null?'':params[k]));return fetch(API+'?'+q.toString(),{redirect:'follow'}).then(r=>r.json());}
 function esc(s){return String(s==null?'':s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split(String.fromCharCode(34)).join('&quot;')}
-function digits(s){return String(s==null?'':s).split('').filter(ch=>ch>='0'&&ch<='9').join('')}
+function digits(s){return String(s==null?'':s).split('').map(ch=>{const a='٠١٢٣٤٥٦٧٨٩'.indexOf(ch), b='۰۱۲۳۴۵۶۷۸۹'.indexOf(ch); return a>=0?String(a):b>=0?String(b):ch;}).filter(ch=>ch>='0'&&ch<='9').join('')}
+/* رقم الواتساب بصيغة دولية صحيحة: 9647XXXXXXXXX */
+function waNum(s){ let p=digits(s); if(p.indexOf('00')===0) p=p.slice(2); if(p.indexOf('964')===0) p=p.slice(3); if(p.charAt(0)==='0') p=p.slice(1); return '964'+p; }
 const SL=String.fromCharCode(47);
 function money(n){return Number(n||0).toLocaleString('en-US')}
 function show(v){['vLogin','vMain'].forEach(x=>$(x).classList.toggle('hidden',x!==v))}
